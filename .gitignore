@@ -1,0 +1,6 @@
+node_modules/
+.next/
+runs/
+inputs/*.zip
+__pycache__/
+.env*

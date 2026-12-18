@@ -1,0 +1,12 @@
+numpy
+pandas
+Pillow
+scikit-learn
+threadpoolctl
+matplotlib
+joblib
+imagehash
+opencv-python-headless
+kagglehub
+torch
+transformers>=4.45,<5
