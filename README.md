@@ -82,6 +82,11 @@ Optional — prepare `inputs/` for local model runs (`.gitignore` excludes `inpu
 - Optional (hybrid mode): place a genuine, authorized, dated archive at `inputs/fashion_posts.zip` containing `posts.csv` and its matching images, and set the source/rights/privacy env vars in [Configuration](#configuration).
 
 <!-- TODO: Confirm whether a Python venv/lockfile (e.g. pyproject.toml or pinned versions) is desired for reproducible installs. -->
+## 🎥 Project Demo
+
+
+https://github.com/user-attachments/assets/fd33a3b6-0584-4f64-ad75-9581fb5c93c4
+
 
 ## Project structure
 
