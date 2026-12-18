@@ -362,7 +362,7 @@ No `LICENSE` file currently exists in this repository. All rights remain unspeci
 
 ### Team
 
-- <!-- TODO: Add team member names, roles, and contact links. -->
+- Java.Lang.Us
 
 ### Data sources & model
 
