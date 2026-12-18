@@ -351,17 +351,17 @@ Blue,#2563EB,0,shirt,18.4,95,Rising,"shirt cluster 0: historical relative share 
 | `Export results` download blocked in browser | Browser sandbox or popup restriction blocked blob save. | Open `http://localhost:3000/api/model?download=1` directly after a local model run. |
 | `403 Missing run intent.` / `409 A model run is already active.` | Direct `POST /api/model` call missing header or concurrent job running. | Include header `x-style-weaver: run` on same-origin requests; wait for the active run to finish before starting another. |
 
+
+
+<!-- TODO: Confirm team branching, review, and formatting conventions. 
 ## Contributing
-
-<!-- TODO: Confirm team branching, review, and formatting conventions. -->
-
 No formal contribution guide or CI pipeline is defined in the repository. Suggested workflow:
 
 1. Branch from `main` (e.g. `feat/<topic>` or `fix/<topic>`).
 2. Keep `model/style_weaver.py` algorithm changes honest and clearly documented—do not bypass data validation or hard-code audit statuses.
 3. Run `npm run build` and the synthetic smoke test (`tests/make_fixture.py` + `tests/smoke.py`) before opening a pull request.
 4. Keep datasets, model weights, generated `runs/`, and `inputs/*.zip` out of git.
-
+-->
 ## License
 
 <!-- TODO: Add a LICENSE file and confirm the project licence. -->
