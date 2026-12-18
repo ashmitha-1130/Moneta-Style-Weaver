@@ -1,38 +1,14 @@
 'use client'
-import {useState,useRef,useEffect,useMemo} from 'react'
-import JSZip from 'jszip'
+import {useState,useRef,useEffect} from 'react'
+import {readZip, photoRows} from './results.mjs'
 import {Archive,ArrowUpRight,BarChart3,Check,ChevronDown,Clock3,Download,FileCheck2,FolderUp,Layers3,Menu,Play,RefreshCw,Shirt,Sparkles,Upload, X,TrendingUp,Info,ChartNoAxesCombined,Palette,Database,Activity} from 'lucide-react'
 
 const accents=['#187af4','#ef428e','#1cb95e','#a979dc','#efaa4d','#39b4c5','#566478','#d96940','#879b38','#6885dc','#a84a66','#92a5b2']
-const fileNames=['predicted_palette.csv','predicted_palette.json','cluster_summary.csv','cluster_forecast.csv','trend_summary.csv','historical_trends.csv','monthly_trends.csv','evaluation_report.csv','backtest_folds.csv','cluster_selection.csv','compute_report.csv','final_benchmark_report.csv','data_quality_report.csv','constraint_audit.csv','pipeline_execution_report.csv','catalogue_matches.csv','cleaned_styles.csv','seasonal_palettes.csv','seasonal_forecasts.csv','seasonal_trends.csv','cluster_text_analysis.csv','data_sources.txt']
 const number=v=>v!==null&&v!==undefined&&String(v).trim()!==''&&Number.isFinite(Number(v))?Number(v):null
 const fmt=(v,d=1)=>number(v)===null?'—':Number(v).toLocaleString(undefined,{maximumFractionDigits:d})
 const pct=v=>number(v)===null?'—':fmt(v)+'%'
 const hex=v=>/^#[0-9a-f]{6}$/i.test(v||'')?v:'#e3e6e5'
 const statusClass=v=>['PASS','ATTESTED','RISING','COMPLETED'].includes(String(v).toUpperCase())?'good':String(v).toUpperCase()==='FALLING'?'bad':String(v).toUpperCase()==='PARTIAL'?'partial':'neutral'
-function parseCSV(s){
- let rows=[],row=[],v='',q=false
- for(let i=0;i<s.length;i++){const c=s[i]; if(c==='"'){if(q&&s[i+1]==='"'){v+='"';i++}else q=!q}else if(c===','&&!q){row.push(v);v=''}else if(c==='\n'&&!q){row.push(v.replace(/\r$/,''));rows.push(row);row=[];v=''}else v+=c}
- if(v||row.length){row.push(v.replace(/\r$/,''));rows.push(row)}
- const head=rows.shift()||[];if(head.length)head[0]=head[0].replace(/^\uFEFF/,'')
- return rows.filter(r=>r.some(x=>x!=='')).map(r=>Object.fromEntries(head.map((k,i)=>[k,r[i]??''])))
-}
-async function readZip(file){
- const z=await JSZip.loadAsync(file)
- const files=Object.keys(z.files).filter(n=>!z.files[n].dir)
- const found=Object.fromEntries(fileNames.map(name=>[name,files.filter(n=>n.split('/').pop()===name).sort((a,b)=>a.length-b.length)[0]]))
- if(!found['predicted_palette.csv']&&!found['predicted_palette.json'])throw Error('This ZIP has no predicted palette. Choose the results ZIP produced by the model, not the code or source dataset archive.')
- const d={}
- for(const [name,p] of Object.entries(found)){
-  if(!p)continue; const txt=await z.file(p).async('string'); d[name]=name.endsWith('.csv')?parseCSV(txt):name.endsWith('.json')?JSON.parse(txt):txt
- }
- if(!d['predicted_palette.csv']?.length&&!Array.isArray(d['predicted_palette.json']))throw Error('Palette export is empty or malformed.')
- const photos={};let candidates=d['catalogue_matches.csv']||[]
- if(!candidates.length){const seen=new Set();candidates=(d['cleaned_styles.csv']||[]).filter(r=>{if(seen.has(r.cluster))return false;seen.add(r.cluster);return true})}
- const unique=[...new Set(candidates.slice(0,90).map(x=>x.image_path).filter(Boolean))]
- for(const p of unique){if(!/\.(jpe?g|png|webp)$/i.test(p))continue;let n=files.find(n=>n===p||n.endsWith('/'+p));if(n)photos[p]=URL.createObjectURL(await z.file(n).async('blob'))}
- return {d,photos,zip:file}
-}
 function Tag({value}){return <span className={'tag '+statusClass(value)}>{value||'Unavailable'}</span>}
 function Metric({icon:Icon,color,label,value,note,onClick}){return <article className="card metric"><div className="metricTop"><span className={'metricIcon '+color}><Icon size={22}/></span><span className="metricLabel">{label}</span><button aria-label={'View '+label} className="circle" onClick={onClick}><ArrowUpRight size={19}/></button></div><div className="metricValue">{value}</div><div className="metricBottom"><span>{note}</span></div></article>}
 function Empty({message='Import your model results to see this analysis.'}){return <div className="empty"><Layers3 size={26}/><p>{message}</p></div>}
@@ -45,23 +21,66 @@ function TrendChart({rows,large=false}){const [selection,setSelection]=useState(
 function PalettePanel({rows,compact=false}){if(!rows.length)return <Empty message="Load a model prediction to view its colour palette."/>;return <div className={compact?'paletteMini':'paletteFull'}>{rows.map((r,i)=><div className="paletteItem" key={i}><div className="swatch" style={{background:hex(r.hex_code)}}/><div className="paletteMeta"><b>{r.colour}</b><span>{r.hex_code||'Unmapped'}</span></div><div className="smallRow"><span>Forecast share</span><b>{pct(r.predicted_colour_share_pct)}</b></div>{!compact&&<><div className="smallRow"><span>Selection stability</span><b>{pct(r.confidence_pct)}</b></div><div className="track"><span style={{width:(number(r.confidence_pct)??0)+'%',background:hex(r.hex_code)}}/></div><p><Tag value={r.trend_status}/></p><p className="explanation">{r.explanation||'No explanation exported.'}</p></>}</div>)}</div>}
 export default function Dashboard(){
  const [archive,setArchive]=useState(null),[tab,setTab]=useState('Overview'),[busy,setBusy]=useState(false),[error,setError]=useState(''),[menu,setMenu]=useState(false),[season,setSeason]=useState('all'),[trendMode,setTrendMode]=useState('historical'),[job,setJob]=useState({status:'idle',logs:''}),[showRun,setShowRun]=useState(false)
- const upload=useRef(),oldPhotos=useRef({}),poll=useRef(null),jobLoaded=useRef(false)
+ const upload=useRef(),oldPhotos=useRef({}),poll=useRef(null),checking=useRef(false),mounted=useRef(true),[pending,setPending]=useState(false)
  const d=archive?.d||{},photos=archive?.photos||{},basePalette=d['predicted_palette.csv']||d['predicted_palette.json']||[],seasonal=d['seasonal_palettes.csv']||[],seasons=[...new Set(seasonal.map(x=>x.season).filter(Boolean))],selectedPalette=season==='all'?basePalette:seasonal.filter(x=>x.season===season),audit=d['constraint_audit.csv']||[],compute=(d['compute_report.csv']||[])[0]||{},evaluation=(d['evaluation_report.csv']||[])[0]||{},summary=d['cluster_summary.csv']||[],fore=d['cluster_forecast.csv']||[],matches=d['catalogue_matches.csv']||[],products=d['cleaned_styles.csv']||[]
  const histories=trendMode==='monthly'?(d['monthly_trends.csv']||[]):(d['historical_trends.csv']||[])
  const dataMode=compute.mode?.toLowerCase()||'unknown'
  const count=compute.analysis_count??compute.processed_images??(products.length||null),clusters=evaluation.selected_k??evaluation.optimal_clusters??(summary.length||null),runtime=compute.runtime_minutes??(d['final_benchmark_report.csv']||[])[0]?.['Runtime Minutes']
  const nav=['Overview','Palettes','Trends','Model audit']
  function go(x){setTab(x);setMenu(false)}
- async function load(file){if(!file)return;setBusy(true);setError('');try{let next=await readZip(file);Object.values(oldPhotos.current).forEach(URL.revokeObjectURL);oldPhotos.current=next.photos;setArchive(next);setSeason('all');setTrendMode(next.d['monthly_trends.csv']?.length?'monthly':'historical');setTab('Overview')}catch(e){setError(e.message)}finally{setBusy(false);if(upload.current)upload.current.value=''}}
- async function refresh(){try{const r=await fetch('/api/model',{cache:'no-store'});if(!r.ok)throw Error('Model server unavailable');const j=await r.json();setJob(j);if(j.status==='complete'&&!jobLoaded.current){jobLoaded.current=true;const resp=await fetch('/api/model?download=1');if(!resp.ok)throw Error('Model output unavailable');const blob=await resp.blob();await load(new File([blob],'Style_Weaver_Results.zip',{type:'application/zip'}))}if(j.status!=='running'&&poll.current){clearInterval(poll.current);poll.current=null}}catch(e){setError(e.message);if(poll.current){clearInterval(poll.current);poll.current=null}}}
- async function run(){setError('');setShowRun(true);jobLoaded.current=false;try{const r=await fetch('/api/model',{method:'POST',headers:{'x-style-weaver':'run'}}),j=await r.json();if(!r.ok)throw Error(j.error||'Unable to start');setJob(j);if(poll.current)clearInterval(poll.current);poll.current=setInterval(refresh,1600);refresh()}catch(e){setError(e.message)}}
- useEffect(()=>()=>{if(poll.current)clearInterval(poll.current);Object.values(oldPhotos.current).forEach(URL.revokeObjectURL)},[])
+ async function load(file){if(!file)return;setBusy(true);setError('');try{let next=await readZip(file);if(!mounted.current){Object.values(next.photos).forEach(url=>URL.revokeObjectURL(url));return false}Object.values(oldPhotos.current).forEach(URL.revokeObjectURL);oldPhotos.current=next.photos;setArchive(next);setSeason('all');setTrendMode(next.d['monthly_trends.csv']?.length?'monthly':'historical');setTab('Overview');return true}catch(e){setError(e.message);return false}finally{setBusy(false);if(upload.current)upload.current.value=''}}
+ async function importOutput(){
+  setBusy(true)
+  setError('')
+  try {
+   const response=await fetch('/api/model?download=1',{cache:'no-store'})
+   if(!response.ok)throw Error('Model output unavailable. Retry loading results.')
+   const file=new File([await response.blob()],'Style_Weaver_Results.zip',{type:'application/zip'})
+   if(mounted.current && await load(file))setJob(j=>({...j,loaded:true}))
+  }catch(e){setError(e.message)}finally{setBusy(false)}
+ }
+ async function refresh(autoLoad=true){
+  if(checking.current)return
+  checking.current=true
+  clearTimeout(poll.current)
+  try{
+   const response=await fetch('/api/model',{cache:'no-store'})
+   if(!response.ok)throw Error('Model server unavailable')
+   const current=await response.json()
+   if(!mounted.current)return
+   setJob(current)
+   if(current.status==='running')poll.current=setTimeout(refresh,1600)
+   if(current.status==='complete' && autoLoad)await importOutput()
+  }catch(e){
+   setError(e.message)
+   setJob({status:'unknown',logs:''})
+  }finally{checking.current=false;setPending(false)}
+ }
+ async function run(){
+  setError('')
+  setPending(true)
+  try{
+   const response=await fetch('/api/model',{method:'POST',headers:{'x-style-weaver':'run'}})
+   const current=await response.json()
+   if(!response.ok && response.status!==409)throw Error(current.error||'Unable to start')
+   if(mounted.current)await refresh()
+  }catch(e){setError(e.message);setPending(false)}
+ }
+ useEffect(()=>{
+  mounted.current=true
+  return ()=>{
+   mounted.current=false
+   clearTimeout(poll.current)
+   Object.values(oldPhotos.current).forEach(url=>URL.revokeObjectURL(url))
+  }
+ },[])
+ const locked=busy||pending||job.status==='running'
  function download(){if(!archive)return;const url=URL.createObjectURL(archive.zip),a=document.createElement('a');a.href=url;a.download=archive.zip.name||'Style_Weaver_Results.zip';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
- function photosFor(c){let ms=matches.filter(r=>String(r.cluster)===String(c));if(!ms.length)ms=products.filter(r=>String(r.cluster)===String(c)).slice(0,3);return ms.slice(0,3)}
+ function photosFor(c){return photoRows(matches,products,c)}
  return <main className="canvas"><div className="shell">
  <header className="navbar"><div className="brand"><span className="brandMark"><Sparkles size={23} strokeWidth={2.4}/></span><span>Style<span className="brandWeight">Weaver</span></span></div><nav className={menu?'navItems open':'navItems'} aria-label="Main navigation">{nav.map(x=><button key={x} className={tab===x?'nav active':'nav'} onClick={()=>go(x)}>{x}</button>)}</nav><div className="utilities"><span className={'sourceDot '+(archive?'loaded':'')}/><span className="sourceText">{archive?'Results loaded':'Awaiting results'}</span><button className="circle mobileMenu" aria-label="Menu" onClick={()=>setMenu(!menu)}><Menu size={19}/></button><button className="circle" aria-label="Open model audit" onClick={()=>go('Model audit')}><Info size={19}/></button></div></header>
- <section className="pageHeader"><div><h1>{tab==='Overview'?'Trend intelligence overview':tab==='Palettes'?'Predicted colour palettes':tab==='Trends'?'Historical style trends':'Model & data audit'}</h1><p>{archive?(dataMode==='hybrid'?'Genuine dated social-post forecast + catalogue references':dataMode==='catalogue'?'Catalogue-based historical forecast · real social timestamps not supplied':'Imported model results · verify source report'):'Connect your Colab output to explore the analysis.'}</p></div><div className="actions"><input ref={upload} type="file" accept=".zip,application/zip" onChange={e=>load(e.target.files?.[0])} hidden/><button className="secondary" onClick={()=>upload.current.click()} disabled={busy}><FolderUp size={17}/>{busy?'Loading…':'Load results'}</button><button className="primary" onClick={()=>setShowRun(true)}><Play size={16}/> Run model</button></div></section>
- {error&&<div role="alert" className="alert"><Info size={18}/>{error}<button onClick={()=>setError('')} className="dismiss" aria-label="Dismiss error"><X size={16}/></button></div>}
+ <section className="pageHeader"><div><h1>{tab==='Overview'?'Trend intelligence overview':tab==='Palettes'?'Predicted colour palettes':tab==='Trends'?'Historical style trends':'Model & data audit'}</h1><p>{archive?(dataMode==='hybrid'?'Genuine dated social-post forecast + catalogue references':dataMode==='catalogue'?'Catalogue-based historical forecast · real social timestamps not supplied':'Imported model results · verify source report'):'Connect your Colab output to explore the analysis.'}</p></div><div className="actions"><input ref={upload} type="file" accept=".zip,application/zip" onChange={e=>load(e.target.files?.[0])} hidden/><button className="secondary" onClick={()=>upload.current.click()} disabled={locked}><FolderUp size={17}/>{busy?'Loading…':'Load results'}</button><button className="primary" disabled={busy} onClick={()=>{setShowRun(true);if(!locked){setPending(true);refresh(false)}}}><Play size={16}/> Run model</button></div></section>
+ {error&&!showRun&&<div role="alert" className="alert"><Info size={18}/>{error}<button onClick={()=>setError('')} className="dismiss" aria-label="Dismiss error"><X size={16}/></button></div>}
  {archive&&<div className="fileLine"><Archive size={16}/><span>{archive.zip.name}</span><button onClick={download} className="textButton"><Download size={15}/> Export results</button></div>}
  {tab==='Overview'&&<>
  <div className="grid metrics"><Metric icon={Shirt} color="green" label="Images analysed" value={fmt(count,0)} note="Validated model input" onClick={()=>go('Model audit')}/><Metric icon={Layers3} color="blue" label="Style clusters" value={fmt(clusters,0)} note="K-Means · silhouette selection" onClick={()=>go('Trends')}/><Metric icon={Clock3} color="pink" label="Pipeline runtime" value={number(runtime)===null?'—':fmt(runtime,2)+' min'} note={compute.cached_catalogue==='True'||compute.cached_catalogue===true?'Catalogue cache used':'Measured model execution'} onClick={()=>go('Model audit')}/></div>
@@ -76,6 +95,6 @@ export default function Dashboard(){
  {tab==='Trends'&&<><article className="card wideCard"><div className="cardHead"><h2>Cluster share over time</h2><select className="pill" aria-label="Trend granularity" value={trendMode} onChange={e=>setTrendMode(e.target.value)}><option value="historical">Historical</option>{d['monthly_trends.csv']?.length>0&&<option value="monthly">Monthly</option>}</select></div><TrendChart rows={histories} large/></article><article className="card wideCard"><h2>Cluster forecasts</h2><Table rows={fore}/></article>{d['seasonal_forecasts.csv']?.length>0&&<article className="card wideCard"><h2>Seasonal forecasts</h2><Table rows={d['seasonal_forecasts.csv']}/></article>}</>}
  {tab==='Model audit'&&<><article className="card wideCard"><div className="cardHead"><h2>Constraint verification</h2><span className="muted">Imported evidence</span></div><Table rows={audit}/></article>{[['Evaluation summary','evaluation_report.csv'],['Historical backtests','backtest_folds.csv'],['Clustering selection','cluster_selection.csv'],['Execution report','pipeline_execution_report.csv'],['Compute report','compute_report.csv'],['Data quality','data_quality_report.csv'],['Fresh benchmark','final_benchmark_report.csv']].map(([a,k])=><article className="card wideCard" key={k}><h2>{a}</h2><Table rows={d[k]}/></article>)}<article className="card wideCard"><h2>Sources and limitations</h2><pre className="sources">{d['data_sources.txt']||'No source documentation imported.'}</pre></article></>}
  <footer><span><Sparkles size={14}/> Style Weaver · CLIP / PCA / K-Means</span><span>Historical model outputs · no fabricated predictions</span></footer></div>
- {showRun&&<div className="overlay" onClick={()=>setShowRun(false)}><section className="dialog" role="dialog" aria-modal="true" aria-labelledby="runTitle" onClick={e=>e.stopPropagation()}><div className="cardHead"><h2 id="runTitle">Generate model output</h2><button className="circle" onClick={()=>setShowRun(false)} aria-label="Close model dialog"><X size={20}/></button></div><p>Runs the unchanged Python pipeline on the machine hosting this Next.js app. Place your original archive in <code>inputs/Style_Weaver_Final.zip</code>; otherwise the model attempts its existing Kaggle download.</p><p>For your already-completed Colab analysis, use Load results instead. No retraining is needed.</p><div className="runStatus"><Tag value={job.status}/><span>{job.status==='running'?'Processing source data and forecasting…':job.status==='complete'?'Output loaded into dashboard.':job.error||'Ready when Python dependencies and inputs are available.'}</span></div>{job.logs&&<pre className="terminal" aria-live="polite">{job.logs}</pre>}<div className="actions"><button className="secondary" onClick={()=>{setShowRun(false);upload.current.click()}}><Upload size={17}/> Load Colab results</button><button className="primary" disabled={job.status==='running'} onClick={run}><Play size={17}/>{job.status==='running'?'Running…':'Start Python pipeline'}</button></div></section></div>}
+ {showRun&&<div className="overlay" onClick={()=>setShowRun(false)}><section className="dialog" role="dialog" aria-modal="true" aria-labelledby="runTitle" onClick={e=>e.stopPropagation()}><div className="cardHead"><h2 id="runTitle">Generate model output</h2><button className="circle" onClick={()=>setShowRun(false)} aria-label="Close model dialog"><X size={20}/></button></div><p>Runs the unchanged Python pipeline on the machine hosting this Next.js app. Place your original archive in <code>inputs/Style_Weaver_Final.zip</code>; otherwise the model attempts its existing Kaggle download.</p><p>For your already-completed Colab analysis, use Load results instead. No retraining is needed.</p>{error&&<div role="alert" className="alert">{error}</div>}<div className="runStatus"><Tag value={job.status}/><span>{job.status==='running'?'Processing source data and forecasting…':job.status==='complete'?(job.loaded?'Output loaded into dashboard.':busy?'Loading results…':'Output ready to load.'):job.error||'Ready when Python dependencies and inputs are available.'}</span></div>{job.logs&&<pre className="terminal" aria-live="polite">{job.logs}</pre>}<div className="actions">{job.status==='complete'&&!job.loaded&&<button className="secondary" disabled={locked} onClick={importOutput}>Load latest output</button>}<button className="secondary" disabled={locked} onClick={()=>{setShowRun(false);upload.current.click()}}><Upload size={17}/> Load Colab results</button><button className="primary" disabled={locked} onClick={run}><Play size={17}/>{job.status==='running'?'Running…':'Start Python pipeline'}</button></div></section></div>}
  </main>
 }

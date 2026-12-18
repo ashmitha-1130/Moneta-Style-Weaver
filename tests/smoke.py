@@ -48,6 +48,12 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as temp:
         assert 'predicted_palette.csv' in names and 'evaluation_report.csv' in names
         assert not any(n.startswith('_catalogue_input/') for n in names)
     page.reload()
+    page.get_by_role('button',name='Run model',exact=True).click()
+    page.get_by_role('button',name='Load latest output').click()
+    expect(page.get_by_text('Output loaded into dashboard.')).to_be_visible(timeout=30000)
+    page.get_by_role('button',name='Close model dialog').click()
+    expect(page.locator('.metricValue').first).to_have_text('1,000')
+    page.reload()
     page.locator('input[type=file]').set_input_files(dest)
     expect(page.locator('.metricValue').first).to_have_text('1,000',timeout=30000)
     page.set_viewport_size({'width':390,'height':844})

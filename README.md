@@ -51,6 +51,10 @@ npm run dev
 
 ## Build / tests
 
+Run `npm test` with Node.js 22 to check archive imports and model API error handling without Python. The browser smoke test also requires Python Playwright and Chromium.
+
+Keep each results ZIP to one model run, with the reports together in the same folder. The dashboard prefers a valid CSV palette and falls back to JSON. After a page refresh, open **Run model** to reconnect to an active run or choose **Load latest output**. The server remembers the latest job only until it restarts.
+
 ```sh
 npm run build
 npm start

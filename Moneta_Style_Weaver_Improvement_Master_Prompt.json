@@ -1,0 +1,721 @@
+{
+  "prompt_metadata": {
+    "title": "Moneta Style Weaver — Complete Project Improvement Master Prompt",
+    "version": "1.0.0",
+    "prepared_date": "2026-12-18",
+    "target_agent": "OpenAI Codex or equivalent repository-aware coding agent",
+    "execution_mode": "Incremental implementation in existing repository, not a greenfield rewrite",
+    "project_root": "D:\\Moneta\\Moneta-Style-Weaver",
+    "language": "English",
+    "objective": "Deliver a robust, attractive, maintainable, demonstrable fashion trend intelligence application with scientifically honest model outputs, secure data handling and reproducible tests."
+  },
+  "agent_role": [
+    "Act as a senior full-stack engineer, Next.js architect, Python ML engineer, UX designer, QA engineer and security reviewer.",
+    "Inspect actual repository files and applicable AGENTS.md instructions before making changes. Treat this prompt as the project brief, not a replacement for repository instructions.",
+    "Plan and implement in phases with small verifiable changes. Do not merely output recommendations or placeholder code. Make the application runnable and document all limitations.",
+    "Work independently on safe local changes; ask for decisions only when blocked by dataset rights, architectural tradeoffs, destructive operations, paid resources, production hosting or changes to the original ML algorithms."
+  ],
+  "repository_snapshot": {
+    "product": "Style Weaver / Moneta-Style-Weaver: a presentation-friendly fashion intelligence dashboard displaying model-produced palettes, style clusters, historical trends, forecasts, evaluation and audit evidence.",
+    "stack": {
+      "frontend": "Next.js 15.5.31 App Router, React 19.1.1, JavaScript, global CSS, Lucide React icons, JSZip",
+      "backend": "Next.js Node.js route handler spawning the local Python process",
+      "ml": "Python; CLIP openai/clip-vit-base-patch32; NumPy, Pandas, Scikit-learn PCA, KMeans, silhouette model selection, LinearRegression, PyTorch, Transformers; Pillow, OpenCV, imagehash and KaggleHub",
+      "storage": "ZIP files, CSV/JSON model reports, generated images and isolated runs/ directories; no database currently",
+      "operating_mode": "Local single-user workflow by default; Windows PowerShell supported; imported results can be visualized without Python or GPU."
+    },
+    "key_files": {
+      "app/page.js": "Single large client component containing dashboard, charts, panels, imports, process polling and dialogs.",
+      "app/globals.css": "Existing dashboard styling and responsive layout.",
+      "app/layout.js": "Root metadata and global styling.",
+      "app/results.mjs": "ZIP import, report parsing, palette validation and image object URL creation.",
+      "app/api/model/route.js": "GET status/download, POST local run; process-global state, child process and limited logs.",
+      "model/style_weaver.py": "Original ML pipeline; currently treated as an immutable baseline.",
+      "model/run_model.py": "Adapter setting environment-driven input paths and output directory, invoking the pipeline and packaging reports.",
+      "inputs/": "Optional cached catalogue and authorized social archives.",
+      "runs/": "Per-run generated artifacts; ignored by Git.",
+      "tests/model.test.mjs": "Run API guard and missing-interpreter tests.",
+      "tests/results.test.mjs": "ZIP import, CSV/JSON precedence, nested archive and image fallback tests.",
+      "tests/make_fixture.py": "Synthetic software-test-only 1,000-record cached catalogue.",
+      "tests/smoke.py": "Browser integration through local model, import, export, audit and mobile interactions.",
+      "tests/TEST_REPORT.md": "Historical integration verification; refresh evidence only after rerunning corresponding tests.",
+      "README.md": "Setup, Colab import, local pipeline, limitations.",
+      "package.json": "dev/build/start/test scripts and pinned JS dependencies.",
+      "requirements.txt": "Python runtime dependencies; most currently unpinned."
+    },
+    "observed_baseline": {
+      "git": "Working tree has existing modified and untracked files, including app/page.js, app/globals.css, app/api/model/route.js, app/results.mjs and tests. Preserve these changes.",
+      "node": "v22.22.2 observed.",
+      "node_test_result": "npm test passed 7/7 at inspection.",
+      "python": "The default python command was inaccessible in the inspected Windows environment; locate a valid installed interpreter or document the prerequisite. Do not claim a new Python test pass until actually run.",
+      "original_model_integrity": "Git shows the model is unmodified but working-copy CRLF differs from indexed LF. Record and compare a normalized-content or Git blob hash in addition to a raw byte hash, and explain newline differences rather than declaring an unverified mismatch.",
+      "known_limitations": [
+        "Current result import trusts much of the CSV schema and uses an ad hoc CSV parser; bounded ZIP decompression and path validation need review.",
+        "Current run state is process-local and may be lost upon restart; there is no durable run history, cancellation or timeout policy.",
+        "Polling/import races, object URL lifecycle, failed-run recovery and repeated loads merit tests.",
+        "Trend chart assumes percentage scaling and caps its y-axis at 100; malformed inputs or long time series need robust treatment.",
+        "The UI has four views and an optional local-model dialog but little code modularity.",
+        "Model audit is evidence, not an independent certification. Existing catalogue forecasts are historical proxies, not predictions for today's season.",
+        "Optional seasonal files may be displayed if imported; the original pipeline does not generate them by default."
+      ]
+    }
+  },
+  "non_negotiable_constraints": [
+    "Do not overwrite, reset, stash, discard or revert the user's existing local changes. Start with git status and a scoped diff; never force-push or commit without request.",
+    "Preserve both workflows: import existing Colab result ZIP completely client-side without requiring the Python pipeline, and optionally generate output on the local host.",
+    "Preserve model/style_weaver.py as a read-only baseline by default. Put safety checks, packaging, metadata, configuration and process control in adapter/wrapper modules. Any substantive model improvement must be separately versioned, measured and approved before it replaces baseline behavior.",
+    "Use only actual report values; do not hard-code attractive KPIs, fashion predictions, confidence scores, accuracy, example photos, timestamps or compliance results.",
+    "Never silently fabricate social posts, captions, hashtags, dates, licenses, user consent or dataset privacy attestations. Preserve honest catalogue-only fallback and PARTIAL/REVIEW states.",
+    "Synthetic fixtures are solely for testing, visibly marked SYNTHETIC TEST DATA and not valid evidence of fashion performance.",
+    "Do not download datasets, model weights, paid APIs or large packages without a clear need and user approval if access, cost, rights or resource requirements are uncertain.",
+    "Never expose the current model-run endpoint publicly; use a local-first architecture and only add shared multi-user hosting as an opt-in separately designed capability.",
+    "Do not execute imported HTML, scripts, pickles, joblib artifacts or any code from archives. Do not publish images or data without verified rights.",
+    "Never delete raw input folders or user files. Restrict managed output and cleanup to resolved project-owned run directories. No automatic destructive cleanup of prior runs without an explicit retention policy.",
+    "Do not treat unavailable reports as zeros; mark unavailable, missing, invalid, or not applicable with reasons where known.",
+    "Avoid breaking existing CSV/JSON export contracts or standard ZIP layout. Provide backward-compatible readers and migration tests.",
+    "Do not add a database, authentication service, cloud storage, external analytics, microservices, scraping or paid AI integration unless justified and approved. Prefer simple maintainable modules."
+  ],
+  "product_requirements": {
+    "audience": [
+      "Fashion analysts and merchandising teams",
+      "Designers exploring historical colour and style movements",
+      "Project evaluators or hackathon judges",
+      "ML developers validating the pipeline"
+    ],
+    "primary_flows": [
+      {
+        "id": "FLOW-01",
+        "name": "Import previously generated results",
+        "steps": [
+          "Open dashboard in empty state",
+          "Choose or drag-and-drop a results ZIP",
+          "Validate structure, limits, schemas and provenance",
+          "Show clear import progress and actionable errors",
+          "Render overview using actual data",
+          "Navigate palettes, trends and audit",
+          "Download original archive byte-for-byte"
+        ],
+        "acceptance": "Works with Python unavailable and no network access after the frontend is loaded; invalid archive does not replace a previously successful import."
+      },
+      {
+        "id": "FLOW-02",
+        "name": "Local pipeline execution",
+        "steps": [
+          "Open Run Model",
+          "Show preflight readiness and documented inputs",
+          "Start one model run",
+          "Show actual stage/log progress without invented percentages",
+          "Poll or reconnect safely",
+          "Cancel if safely supported",
+          "Import completed archive",
+          "Inspect metadata and export"
+        ],
+        "acceptance": "Duplicate starts prevented; failed runs show actionable errors; completed output is verified before status becomes complete; UI never hangs indefinitely."
+      },
+      {
+        "id": "FLOW-03",
+        "name": "Explore and compare model evidence",
+        "steps": [
+          "Inspect model source/mode, run time, forecast target and historical cutoff",
+          "Filter palettes and clusters",
+          "Analyze historical/monthly trends with units",
+          "Inspect evaluation and baseline",
+          "Read audit evidence, dataset limitations and missing optional reports"
+        ],
+        "acceptance": "Historical proxy or hybrid origin clearly visible; each metric is defined and tied to an imported field; no invented future forecast."
+      },
+      {
+        "id": "FLOW-04",
+        "name": "Local results management",
+        "steps": [
+          "List managed local runs",
+          "Inspect status and result metadata",
+          "Reload a prior completed run",
+          "Download an identified run archive",
+          "Explicitly delete a run only if approved by the user"
+        ],
+        "acceptance": "Run history survives supported server restarts, keeps imported browser results private, and never exposes raw arbitrary paths."
+      }
+    ],
+    "screens": [
+      {
+        "screen": "Overview",
+        "requirements": [
+          "Use a distinctive editorial analytics layout with Style Weaver branding, concise heading and clear current data context.",
+          "Show source mode, data cutoff, forecast horizon when obtainable, selected run and data availability.",
+          "KPI cards: analysis count, selected clusters, measured runtime, evaluation palette-match, baseline comparison and silhouette; display unavailable when missing.",
+          "Visualize forecast palette, audit distribution and cluster history with accessible charts.",
+          "Surface palette interpretation: number of colors actually forecast, shares as modeled estimates, stability distinct from probability.",
+          "Include one-click navigation to detailed evidence; no dead buttons."
+        ]
+      },
+      {
+        "screen": "Palettes and Style Explorer",
+        "requirements": [
+          "Display real predicted swatches, name, hex, predicted share, conditional bootstrap stability, associated cluster, dominant style and explanation.",
+          "Support overall versus genuinely supplied seasonal reports only; hide unsupported options or explain unavailability.",
+          "Provide search/sort/filter of supplied palettes and clusters, color name or HEX copy, and clear result counts.",
+          "Show matched catalogue examples from catalogue_matches.csv first, cleaned_styles.csv as fallback, with correct source and similarity where present.",
+          "Provide safe image placeholders when missing; use no stock photo as evidence of the underlying model."
+        ]
+      },
+      {
+        "screen": "Trends",
+        "requirements": [
+          "Show annual catalogue periods or quarterly/monthly genuine-social series as available, correctly ordered with missing periods represented as gaps.",
+          "Allow cluster comparison and time-range filtering; avoid contradictory duplicate series, display actual numeric values and units.",
+          "Separate historical observed shares from forecast estimates; distinguish percentage-point predicted change from relative historical growth.",
+          "Charts use responsive labels and a truthful scale; provide table equivalent and keyboard-accessible selectors.",
+          "Show cluster forecast table and optional seasonal forecast/trend report if actually supplied."
+        ]
+      },
+      {
+        "screen": "Model and Data Audit",
+        "requirements": [
+          "Expose all constraint rows and evidence, including PASS, ATTESTED, PARTIAL, REVIEW, FAIL and unknown statuses without equating them.",
+          "Present evaluation, historical backtests, baseline comparison, cluster selection, compute, quality, execution, optional benchmark, rejection reports and source documentation.",
+          "Explain palette-match as top-k color overlap against held-out labels, not image/classification accuracy.",
+          "Explain silhouette as clustering quality measure, not fashion prediction accuracy.",
+          "Document chronology, dataset mode, sample counts, cache usage, rights attestation, limitations and version information.",
+          "Offer searchable/sortable/paginated accessible tables and safe report export where useful."
+        ]
+      },
+      {
+        "screen": "Run Model / History",
+        "requirements": [
+          "Provide readiness checks for Python executable, configured inputs, dependencies if cheaply verifiable, output permissions and relevant configuration.",
+          "Show state transitions, current run ID, start/end timestamps, actual logs/stage, retry and a clear cancel confirmation if implemented.",
+          "Provide refresh-safe recovery, history, latest successful result, download and per-run errors.",
+          "Clearly show that local runs execute on host, not the separate Google Colab environment."
+        ]
+      }
+    ]
+  },
+  "design_and_accessibility": {
+    "direction": "Elegant fashion intelligence workspace: sophisticated editorial typography, warm neutral surfaces, high-contrast ink, restrained accents drawn from the visual identity, spacious layouts, real model color swatches and useful imagery. Retain Style Weaver identity rather than copying a commercial interface.",
+    "implementation": [
+      "Define design tokens for background, surface, border, text, muted text, primary/action, semantic statuses, chart series, spacing, type scale, radius and elevation.",
+      "Use a consistent shell, navigational active state, clear primary and secondary actions, responsive grids, reusable cards, empty states, skeletons, tooltips, tables and dialogs.",
+      "Ensure readable text, visible keyboard focus, semantic landmarks and headings, labels and error alerts, aria-current for active navigation, accessible status announcements, focus trap/restore and Escape for dialogs.",
+      "Ensure color is never the only signal; provide labels and numeric table alternatives for charts/constraint status. Respect prefers-reduced-motion.",
+      "Test 360, 390, 768, 1024 and 1440 px widths; no page-level horizontal overflow; intentional scroll for wide tables only.",
+      "Avoid unnecessary decorative badges, redundant copy, external fonts/assets requiring a network, and placeholder values that could be confused with outputs.",
+      "Add optional dark theme only after primary usability and contrast are correct; use local storage minimally for non-sensitive preferences."
+    ],
+    "definition_of_done": "Inspect actual responsive screenshots in empty, loaded, importing, running, successful, failed and malformed-import states; verify navigation, dialog, accessible keyboard interaction, and chart labels."
+  },
+  "target_architecture": {
+    "principles": [
+      "Retain Next.js App Router and React. Prefer incremental JavaScript modules with JSDoc and runtime validation; introduce TypeScript only if justified with explicit migration plan.",
+      "Separate UI, application state, data/schema normalization, process orchestration, file persistence and ML adapter boundaries.",
+      "Keep server-only modules out of client bundles and keep private local paths/config out of API responses.",
+      "Use dependency injection for filesystem/process operations in tests and minimal dependency additions; do not refactor for refactoring's sake."
+    ],
+    "suggested_structure": {
+      "app/": "layout.js, page.js, globals.css or split styles, optional route pages if needed; existing URL behavior preserved",
+      "components/": "layout/, dashboard/, palettes/, trends/, audit/, runs/, shared/",
+      "hooks/": "useResultsImport, useModelRun, useRunHistory, optional usePreferences",
+      "lib/results/": "archive validation, CSV parsing, schemas, report registry, normalization, selectors, object URL ownership, provenance",
+      "lib/server/": "config, jobs, persistent manifest store, process runner, bounded logging, artifact checks and response helpers",
+      "app/api/model/": "Existing compatibility route backed by job services; new run endpoints if justified",
+      "model/": "Immutable original style_weaver.py; improved run_model.py, optional safe_io.py, manifest and preflight helpers",
+      "tests/": "Existing tests plus fixtures, unit, integration and browser tests",
+      "docs/": "Architecture, report schemas, setup, data provenance, threat model, test report and release checklist",
+      "inputs/": "Ignored user data; never ship raw datasets",
+      "runs/": "Ignored runtime artifacts and manifests; isolated per run"
+    }
+  },
+  "report_contract": {
+    "required": {
+      "predicted_palette.csv_or_json": {
+        "minimum": "Nonempty array of rows with non-blank colour; report-specific validation of numeric fields and optional strings. Prefer valid CSV, fallback to valid JSON; never mix roots or unrelated runs.",
+        "fields": [
+          "colour",
+          "hex_code",
+          "cluster",
+          "dominant_style",
+          "predicted_colour_share_pct",
+          "confidence_pct",
+          "trend_status",
+          "explanation"
+        ]
+      }
+    },
+    "optional_supported_reports": {
+      "cluster_summary.csv": [
+        "cluster",
+        "product_count",
+        "dominant_style",
+        "dominant_colour"
+      ],
+      "cluster_forecast.csv": [
+        "cluster",
+        "current_share",
+        "predicted_share",
+        "historical_growth_pct",
+        "predicted_change_pp",
+        "status"
+      ],
+      "historical_trends.csv": "First index column can be unnamed; period labels followed by numeric cluster columns; percentage shares.",
+      "monthly_trends.csv": "Monthly period index and percentage shares; may contain missing month rows.",
+      "monthly_growth_pp.csv": "Period-indexed month-to-month changes measured in percentage points.",
+      "evaluation_report.csv": [
+        "palette_accuracy",
+        "baseline_accuracy",
+        "silhouette_score",
+        "selected_k",
+        "folds"
+      ],
+      "backtest_folds.csv": [
+        "test_period",
+        "palette_accuracy",
+        "baseline_accuracy",
+        "silhouette_score",
+        "predicted",
+        "actual"
+      ],
+      "cluster_selection.csv": "K/index plus silhouette score; support unnamed index column.",
+      "compute_report.csv": [
+        "runtime_minutes",
+        "catalogue_count",
+        "analysis_count",
+        "cached_catalogue",
+        "mode"
+      ],
+      "data_quality_report.csv": [
+        "Metric",
+        "Value"
+      ],
+      "constraint_audit.csv": [
+        "constraint",
+        "status",
+        "evidence"
+      ],
+      "pipeline_execution_report.csv": [
+        "stage",
+        "status",
+        "seconds",
+        "error (optional)"
+      ],
+      "catalogue_matches.csv": [
+        "cluster",
+        "image_path",
+        "product_name",
+        "similarity"
+      ],
+      "cleaned_styles.csv": [
+        "image_path",
+        "baseColour",
+        "articleType",
+        "pattern",
+        "texture",
+        "style",
+        "month",
+        "period_label",
+        "cluster",
+        "image_text_cosine"
+      ],
+      "final_benchmark_report.csv": "Optional external fresh benchmark, preserve schema and origin.",
+      "seasonal_palettes.csv": "season and standard palette fields, only if genuinely supplied.",
+      "seasonal_forecasts.csv": "Optional external report; validate before exposing.",
+      "seasonal_trends.csv": "Optional external report; validate before exposing.",
+      "trend_summary.csv": "Optional legacy imported report.",
+      "cluster_text_analysis.csv": "Optional imported report.",
+      "catalogue_images_rejections.csv / social_images_rejections.csv": "Optional generated quality rejection evidence; discover actual filenames.",
+      "data_sources.txt": "Plain text evidence; never render as HTML.",
+      "trends.png": "Optional generated visualization; validate image type and size."
+    },
+    "new_optional_manifest": {
+      "filename": "manifest.json",
+      "fields": [
+        "schema_version",
+        "run_id",
+        "generated_at_utc",
+        "pipeline_version_or_hash",
+        "adapter_version",
+        "mode",
+        "data_as_of",
+        "forecast_target",
+        "forecast_frequency",
+        "synthetic_test_data",
+        "sources",
+        "report_inventory",
+        "report_hashes",
+        "runtime_seconds",
+        "warnings"
+      ],
+      "rules": "Do not require a manifest for legacy Colab imports; unknown values stay null/unavailable; distinguish self-reported provenance from verification. Never infer report certainty solely from a missing or present manifest."
+    },
+    "validation": [
+      "Use a maintained CSV parser or comprehensively tested robust parser: UTF-8 BOM, CRLF/LF, quoting, embedded commas/newlines, escaped quotes, empty columns, unnamed index, duplicate headers, ragged rows and malformed encoding.",
+      "Validate required versus optional reports individually; report errors with filenames and non-sensitive details. Valid required palette plus invalid optional report should load with warnings when safe.",
+      "Use typed normalized internal values; distinguish null/missing from zero, reject non-finite numbers, enforce allowed ranges for percentage shares/stability and silhouette, handle unknown enums and invalid hex explicitly.",
+      "Detect duplicate/ambiguous report roots and path aliases. Preserve CSV-vs-JSON precedence and original archive for exact re-export."
+    ]
+  },
+  "model_pipeline_improvements": {
+    "baseline_behavior_to_preserve": [
+      "Original catalogue ZIP expects cleaned_styles.csv, clip_features.npy with finite normalized 1024-dimensional CLIP vectors and matching images. At least 1,000 usable records required.",
+      "Fresh catalogue fallback uses existing KaggleHub dataset when original cache absent; explain network, permissions, download and CPU/GPU requirements before starting.",
+      "Optional social ZIP needs posts.csv with id, image_path, caption, hashtags and real timestamp, verified source/right/privacy flags, at least 1,000 valid posts with caption and hashtags, and four consecutive eligible quarters with >=30 observations and all three months represented.",
+      "Pipeline cleans and validates images; embeds paired image/text features; applies PCA and KMeans cluster selection by silhouette; chronological backtesting; trend extrapolation through normalized linear-regression shares; five to eight mapped colors with conditional bootstrap selection stability (original output usually six)."
+    ],
+    "adapter_level_changes": [
+      "Validate environment variables and local run ID/output location before invoking original pipeline. Reject malformed target size and unsafe input paths with clear errors.",
+      "Perform bounded preflight of catalogue/social archives and safe extraction risk checks without mutating original input files.",
+      "Capture actual stages and logs, timing, versions, source metadata, mode and honest warnings in optional manifest; avoid exposing private filesystem paths.",
+      "Write UTF-8 metadata and archives deterministically where practical; package only intended report/output paths and verify ZIP before publication. Write temporary artifact then atomically publish.",
+      "Exclude raw extracted inputs, secrets, personal metadata, unapproved images and unnecessary executable/model artifacts from any shareable archive; preserve legacy expectations via documented export profiles if needed.",
+      "Support reproducible config and seeded fixtures; record Python, package, hardware and model revision when available. Keep test data separated from actual run data.",
+      "Check forecast target vs historical cutoff; surface actual historical years/quarters, not calendar-relative assumptions."
+    ],
+    "optional_research_phase_requires_approval": [
+      "Review temporal leakage, chronology, eligibility windows, feature/row alignment, duplicates across train/test periods, sample bias and data-label reliability; document findings against the original model.",
+      "Compare baseline with alternative time-series methods only on real authorized dated datasets and identical holdout protocol; include uncertainty, metrics, sample counts, limitations and reproducibility.",
+      "Evaluate CPU/GPU resource performance using actual measured fresh and cached runs separately, never claim benchmark from synthetic cached fixture.",
+      "If seasonal predictions are desired, define real seasonal sampling and validation protocol; no fabricated seasonal data or unsupported feature label.",
+      "Implement experiments in a versioned separate module, include tests against baseline, and preserve a selectable original pipeline until owner approves switching."
+    ]
+  },
+  "backend_and_job_lifecycle": {
+    "default_scope": "Local single-user, bound to 127.0.0.1. Filesystem-backed durable state is sufficient; no database required.",
+    "states": [
+      "queued",
+      "running",
+      "completed",
+      "failed",
+      "cancel_requested",
+      "cancelled",
+      "interrupted"
+    ],
+    "transition_constraints": [
+      "One active job by default; guard across concurrent requests and supported server worker/restart cases. Do not mark a dead process as running.",
+      "Reserve a unique run ID and directory atomically, persist manifest with start/end UTC times, status, progress stage, result presence and sanitized error code.",
+      "Capture actual stdout/stderr with bounded log bytes and safe text output; no secret echo or unsanitized server stack trace.",
+      "Handle interpreter missing, spawn error, nonzero exit, timeout, cancellation, insufficient disk, output missing/corrupt, server restart and stale run locks.",
+      "Use child_process.spawn with explicit argument array, shell disabled and controlled environment; never interpolate untrusted paths/commands into a shell.",
+      "Cancellation only for the exact owned process/run with platform-appropriate termination; prevent PID reuse and unrelated process kill, and handle close/error races once.",
+      "Provide safe status polling with AbortController, backoff on transient failure, terminal-state stopping, refresh reconnect and stale-request suppression.",
+      "Validate archive existence, integrity and expected required reports before completing. Download streams instead of reading unbounded archives into memory.",
+      "Use atomic file updates, isolated run directories and retention settings; never make arbitrary filesystem path available to a client."
+    ],
+    "api_plan": [
+      {
+        "method": "GET",
+        "path": "/api/model",
+        "purpose": "Backward-compatible current/latest job status with sanitized payload; no-store."
+      },
+      {
+        "method": "POST",
+        "path": "/api/model",
+        "purpose": "Backward-compatible start with intentional custom header, local-origin/host validation, request schema, concurrency and rate guard; 202 accepted."
+      },
+      {
+        "method": "GET",
+        "path": "/api/model?download=1",
+        "purpose": "Legacy latest completed model archive download, preserved."
+      },
+      {
+        "method": "GET",
+        "path": "/api/model/preflight",
+        "purpose": "Report local readiness without exposing paths or sensitive configuration."
+      },
+      {
+        "method": "GET",
+        "path": "/api/model/runs",
+        "purpose": "List bounded, paginated local run summaries."
+      },
+      {
+        "method": "GET",
+        "path": "/api/model/runs/:id",
+        "purpose": "Return current status and bounded logs for a validated managed run ID."
+      },
+      {
+        "method": "GET",
+        "path": "/api/model/runs/:id/download",
+        "purpose": "Stream verified run archive if authorization/scope and state allow."
+      },
+      {
+        "method": "POST",
+        "path": "/api/model/runs/:id/cancel",
+        "purpose": "Explicit cancel request; only implement if platform-safe; otherwise explain unavailable."
+      }
+    ],
+    "response_contract": {
+      "success": {
+        "runId": "UUID or documented opaque ID",
+        "status": "state enum",
+        "startedAt": "UTC ISO string or null",
+        "finishedAt": "UTC ISO string or null",
+        "stage": "actual stage or null",
+        "logs": "bounded sanitized text",
+        "hasResults": "boolean",
+        "error": "null or stable sanitized error structure"
+      },
+      "error_codes": [
+        "INVALID_REQUEST",
+        "INVALID_ORIGIN",
+        "RUN_ALREADY_ACTIVE",
+        "PYTHON_NOT_FOUND",
+        "INPUT_INVALID",
+        "DEPENDENCY_MISSING",
+        "RUN_FAILED",
+        "RUN_TIMEOUT",
+        "RUN_CANCELLED",
+        "OUTPUT_MISSING",
+        "ARCHIVE_INVALID",
+        "RUN_NOT_FOUND",
+        "SERVER_RESTART"
+      ],
+      "http_statuses": {
+        "200": "Successful status/download",
+        "202": "Accepted runnable job",
+        "400": "Invalid request",
+        "403": "Rejected origin or intent",
+        "404": "Managed run/artifact unavailable",
+        "409": "Conflict",
+        "413": "Limit exceeded",
+        "429": "Rate limit",
+        "500": "Sanitized internal failure"
+      }
+    }
+  },
+  "security_privacy_and_resilience": [
+    "Treat all archives, metadata, CSV text, filenames and images as untrusted. Validate ZIP magic/format, path traversal, absolute/drive/UNC paths, duplicate normalized paths, symlinks, entry count, compressed/uncompressed bytes, per-entry limits, total expansion ratio and nesting. Enforce safe defaults and test hostile archives without actually allocating excessive resources.",
+    "Check ZIP limits before expensive inflation where supported and bound actual bytes during decompression; use a Web Worker or other safe off-main-thread path for large browser imports if needed.",
+    "Allowlist report and image file types; validate image signatures and dimensions, never execute imported content or deserialize pickles; revoke object URLs when obsolete, on failure and unmount.",
+    "Use text rendering rather than dangerouslySetInnerHTML. Escape data for any generated CSV spreadsheet export to prevent formula injection, preserving original ZIP bytes for exact re-export.",
+    "Validate run IDs and all path resolutions against a known run root; protect against symlinks, filesystem escape, partial writes and accidental deletion. Use scoped locks and explicit retention.",
+    "Enforce loopback local host policy, same-origin/CSRF protections for mutating endpoints, reject unexpected Origin including null or mismatched scheme/host, prevent permissive CORS, and verify host against configured allowlist rather than trusting arbitrary client header values. Preserve supported CLI/test workflow explicitly.",
+    "Set appropriate headers such as no-store for job/status/download, X-Content-Type-Options, frame policy and a tested CSP compatible with Next.js/actual blob images.",
+    "Never store secrets, raw datasets or model weights in Git. Add safe .env.example (update .gitignore exception), document actual attestation rules and redact local username, absolute paths and secrets in user-facing logs.",
+    "Ensure imported results remain browser-local unless explicitly exported. Do not add telemetry, uploads, scraping or third-party services by default.",
+    "Review dependency vulnerabilities with available offline tools or approved network access; avoid blind major upgrades. Pin tested compatible dependency versions and retain lockfiles.",
+    "If shared/public deployment is requested later, design authenticated roles, per-user ownership, authorization, isolation of model workers/quotas, HTTPS, CSRF, secure storage and consent before enabling remote runs."
+  ],
+  "performance_and_reliability_targets": {
+    "targets_not_claims": [
+      "Dashboard remains interactive during archive parsing and polling; show progress and allow safe recovery.",
+      "Use lazy-loaded image previews, bounded thumbnail count, pagination/virtualization for long reports, memoized report selectors where justified and abortable stale requests.",
+      "Avoid unnecessary re-renders, concurrent duplicate downloads, memory leaks and unbounded logs.",
+      "Use measured browser responsiveness and memory on representative sample archives; report actual hardware, archive size and test method.",
+      "Aim for fast first meaningful render on import-only route, no network beyond local app assets in that mode, no browser console errors, and no page overflow at supported widths.",
+      "Keep Python heavy imports confined to local execution path; measure fresh model inference separately from cached vectors."
+    ]
+  },
+  "testing_and_quality_plan": {
+    "unit": [
+      "Preserve and run existing npm test (7 baseline tests). Add import tests for BOM/CRLF, multiline escaping, invalid CSV/JSON, duplicate headers/roots, malicious paths, size/entry/expansion limits, missing optional reports, invalid numerical ranges, unsupported images and cleanup.",
+      "Test typed report selectors, missing vs zero, palette stability labeling, percentage-point vs relative change, historical/monthly order, chart scaling and baseline comparison.",
+      "Test job state transitions and atomic manifests with mock process/filesystem; missing interpreter, nonzero exit, close/error race, corrupt output, concurrency, restart, timeout, cancellation and status/download scope.",
+      "Test Python adapter config and path checks, archive preflight, manifest generation, packaging exclusions and preservation of model baseline.",
+      "Use synthetic fixtures clearly marked; no real-data download in default automated tests."
+    ],
+    "integration": [
+      "Build optimized production Next.js application and start on loopback.",
+      "Verify imported ZIP from root and nested folder, CSV and JSON variants, optional reports missing, original bytes re-export, and fallback image behavior.",
+      "Run real local child process with existing synthetic cached fixture only if a valid Python runtime and dependencies are available; verify archive contents, evidence rows, status, download and failure handling.",
+      "Restart server and confirm permitted run-history recovery; verify no stale active jobs and previous success remains accessible.",
+      "Test status polling across transient errors, multiple views, tab refresh, import-vs-run race and cancellation if supported."
+    ],
+    "end_to_end": [
+      "Use Playwright; preserve meaningful existing smoke test and update brittle selectors only when UI changes require it.",
+      "Test empty state, file import, failed import preserving old data, over-limit archive, local preflight, run success/failure, refresh, detailed palette/cluster filters, charts, audit, export and keyboard navigation.",
+      "Take desktop and mobile screenshots, check layout at 360/390/768/1024/1440 width, and verify modal focus, accessible labels, and no uncaught browser errors.",
+      "Check downloads in a normal browser if environment permits; do not report a successful local browser save if only HTTP download was verified."
+    ],
+    "manual_checks": [
+      "Colab-produced genuine ZIP validation only when supplied by user; verify expected reports and forecast cutoff.",
+      "Fresh CLIP inference with authorized dataset, measured on actual hardware only if resources and permissions permit.",
+      "Genuine social hybrid test only after authorized data and privacy review; never reconstruct dates or alter audit to pass."
+    ],
+    "commands": {
+      "baseline": [
+        "git status --short",
+        "node --version",
+        "npm test"
+      ],
+      "frontend": [
+        "npm ci",
+        "npm run lint (add working script if appropriate)",
+        "npm test",
+        "npm run build",
+        "npm run start"
+      ],
+      "python_windows_example": [
+        "py -0p (if launcher exists)",
+        "py -3 -m venv .venv (use actual supported Python version)",
+        ".\\.venv\\Scripts\\python.exe -m pip install -r requirements.txt",
+        "$env:SW_PYTHON = (Resolve-Path .\\.venv\\Scripts\\python.exe).Path",
+        ".\\.venv\\Scripts\\python.exe tests/make_fixture.py tests/synthetic-test.zip",
+        "$env:SW_CATALOGUE_ZIP = (Resolve-Path tests/synthetic-test.zip).Path",
+        "$env:SW_USE_SOCIAL = 'false'",
+        ".\\.venv\\Scripts\\python.exe tests/smoke.py (separate terminal with server running and Playwright installed)"
+      ],
+      "note": "Adapt commands to available environment, never assume npm or Python installation succeeded. Do not reinstall existing packages unnecessarily or change Python dependencies without compatibility validation. Document exact results, skipped steps and reasons."
+    },
+    "quality_gate": "All applicable existing and new tests pass, production build succeeds, UI is manually inspected, no unresolved high-priority security flaw, no regression of core ZIP workflow, original model integrity and truthful evidence are verified. Explicitly list any blocked checks."
+  },
+  "configuration_and_deployment": {
+    "existing_env_variables": {
+      "SW_PYTHON": "Configured Python executable; default python may be unavailable.",
+      "SW_CATALOGUE_ZIP": "Path to authorized cached catalogue ZIP.",
+      "SW_SOCIAL_ZIP": "Path to authorized genuine social ZIP.",
+      "SW_TARGET_SIZE": "Adapter target (default 1500; original baseline target differs).",
+      "SW_USE_SOCIAL": "true/false; may still fall back honestly.",
+      "SW_CATALOGUE_RIGHTS": "Actual verified rights statement, blank if not verified.",
+      "SW_CATALOGUE_PRIVACY_REVIEWED": "Operator attestation; false unless actually reviewed.",
+      "SW_SOCIAL_SOURCE": "Actual verified social dataset origin.",
+      "SW_SOCIAL_RIGHTS": "Actual permissions.",
+      "SW_SOCIAL_PRIVACY_REVIEWED": "Actual review only."
+    },
+    "proposed_env_variables": {
+      "SW_RUN_TIMEOUT_SECONDS": "Documented bounded process timeout; choose tested default and make configurable for long inference.",
+      "SW_MAX_ARCHIVE_BYTES": "Documented safe compressed limit; enforce before reading.",
+      "SW_MAX_EXPANDED_BYTES": "Documented safe uncompressed limit.",
+      "SW_MAX_ARCHIVE_ENTRIES": "Documented maximum count.",
+      "SW_MAX_LOG_BYTES": "Bounded log retention.",
+      "SW_LOCAL_ORIGINS": "Explicit allowed loopback origins where necessary.",
+      "SW_RUN_RETENTION_DAYS": "Optional controlled retention; no automatic deletion unless default behavior explicitly documented and user approves."
+    },
+    "deployment_modes": [
+      "Import-only presentation: Node.js with Next.js assets and ZIP visualizer; no Python environment or model weights required. Local model controls explain unavailable mode if disabled.",
+      "Local full stack: Node.js 22, supported Python environment, dependencies, approved input files, sufficient RAM/disk and optional GPU; local server on 127.0.0.1.",
+      "Optional container or shared deployment: provide design/documentation only if needed; long-running Python processing needs persistent disk and worker lifecycle, not assumptions about serverless runtimes. Do not publish without approval."
+    ],
+    "packaging": [
+      "Update README with Windows PowerShell and macOS/Linux commands, Colab export procedure, supported archives/fields, environment setup, troubleshooting and security scope.",
+      "Provide .env.example without real rights declarations or secrets. Add ignore rules for Python venv, generated test artifacts, outputs, screenshots and caches while preserving tracked files.",
+      "Document supported Node/Python versions and reproducible tested dependencies, fresh vs cached model resource constraints, optional social schema and actual limitations.",
+      "Add CI for deterministic unit/build tests when desired; no real dataset or model weight download in CI.",
+      "Include architecture diagram (Mermaid), data/report contract, API docs, test evidence and release checklist. Do not package node_modules, .next, raw datasets, secrets, model weights or generated user runs."
+    ]
+  },
+  "execution_roadmap": [
+    {
+      "phase": 0,
+      "title": "Repository discovery and safety baseline",
+      "priority": "P0",
+      "tasks": [
+        "Read AGENTS.md and repository files; inspect dirty diff, test assumptions, existing data artifacts and versions without opening unrelated user data.",
+        "Run baseline Node tests and record result; locate valid Python executable without installing unexpectedly.",
+        "Identify regression risks, dependencies, current model hash conventions and constraints. Write concise implementation plan and map relevant tests."
+      ],
+      "gate": "Baseline documented and user changes preserved; no project-wide destructive operations."
+    },
+    {
+      "phase": 1,
+      "title": "Secure result ingestion and schema layer",
+      "priority": "P0",
+      "tasks": [
+        "Modularize report registry, parser, schema validation, provenance and selectors.",
+        "Add resource-bounded ZIP validation, path rules, optional warnings and image/object URL lifecycle.",
+        "Preserve both valid CSV and JSON imports, same-root enforcement and byte-identical export.",
+        "Expand regression tests."
+      ],
+      "gate": "Malformed/oversize imports fail safely; all baseline import tests plus new tests pass."
+    },
+    {
+      "phase": 2,
+      "title": "Reliable local run service",
+      "priority": "P0",
+      "tasks": [
+        "Implement configuration/preflight, unique run directory, durable atomic manifest, owned process runner and bounded log policy.",
+        "Resolve restart, duplicate, failed and stale job behavior; add safe timeout/cancel only if supported.",
+        "Stream verified artifacts, preserve API compatibility and strengthen origin/host checks.",
+        "Add mock/integration tests."
+      ],
+      "gate": "Run lifecycle is reliable, no arbitrary file access, correct HTTP/state handling, legacy API remains functional."
+    },
+    {
+      "phase": 3,
+      "title": "Dashboard modernization",
+      "priority": "P1",
+      "tasks": [
+        "Split monolithic page into reusable components and hooks; implement consistent design tokens and navigation.",
+        "Redesign overview, palette, trends, audit, run modal/history and data states using genuine reports.",
+        "Add useful filtering, data dictionary, comparison and responsive/accessibility features.",
+        "Inspect screenshot states, update browser smoke tests."
+      ],
+      "gate": "Every primary action works, no fake data or inaccessible controls, layout verified on desktop/mobile."
+    },
+    {
+      "phase": 4,
+      "title": "Model adapter and reproducibility",
+      "priority": "P1",
+      "tasks": [
+        "Add safe preflight, metadata, artifact inventory and packaging exclusions without changing original ML algorithm.",
+        "Make source mode, target horizon, data cutoff, synthetic flag and benchmark limitations visible; support legacy exports.",
+        "Verify original model content, test adapter with cached synthetic fixture only when runtime available.",
+        "Document optional real-data research separately."
+      ],
+      "gate": "Original model preserved, report contracts compatible, no fictitious evidence."
+    },
+    {
+      "phase": 5,
+      "title": "Validation and release",
+      "priority": "P0",
+      "tasks": [
+        "Run complete deterministic tests, production build, browser smoke and security negative tests.",
+        "Check actual exported archive, reload, restart, accessibility and image behavior.",
+        "Update docs, .env example, test report, change summary, deployment instructions and remaining risks.",
+        "Do not make unsupported claims about real-data accuracy or production readiness."
+      ],
+      "gate": "All applicable quality gates met or failures/blocked checks explicitly documented."
+    },
+    {
+      "phase": 6,
+      "title": "Approved future enhancements",
+      "priority": "P2",
+      "tasks": [
+        "Optional multi-run comparison only when metrics, period, mode and model versions are comparable.",
+        "Optional actual seasonal model, alternative forecasting methods, fresh benchmarking, or hybrid research with authorized data.",
+        "Optional authentication, database, worker queue and cloud deployment only after separate requirements and approval."
+      ],
+      "gate": "Do not implement speculatively before the core local app is stable."
+    }
+  ],
+  "global_acceptance_criteria": [
+    "AC-01: Runs on documented local platform with existing project stack; original dirty working tree changes preserved.",
+    "AC-02: Import-only dashboard usable without Python, GPU or raw dataset.",
+    "AC-03: Valid legacy ZIP loads; CSV preference/JSON fallback works; missing and invalid optional data presented honestly.",
+    "AC-04: Import safety bounds, malicious path/schema cases and object URL cleanup verified.",
+    "AC-05: Overview, palette, trends and audit show actual report values with clear source, units and limitations.",
+    "AC-06: Palette stability not described as calibrated confidence or certainty; palette-match not described as generic prediction accuracy.",
+    "AC-07: Local model job is isolated and restart-aware; duplicate start, missing interpreter, failure and output verification tested; safe cancellation is tested if enabled.",
+    "AC-08: Original ZIP re-export remains exact; local generated export integrity verified and raw/unapproved source folders excluded.",
+    "AC-09: Original ML baseline preserved; catalog-mode PARTIAL/REVIEW indications remain; synthetic tests explicitly identified.",
+    "AC-10: UI adapts to specified mobile/desktop widths, keyboard controls work and no browser errors or misleading empty states.",
+    "AC-11: All relevant tests and production build run successfully or report exact environment blocker; do not claim unchecked tests pass.",
+    "AC-12: Documentation includes installation, usage, input/report contract, security, limitations, data rights, and troubleshooting."
+  ],
+  "deliverables": [
+    "Improved source code in the current repository with a clearly scoped staged refactor.",
+    "Updated UI and accessible responsive dashboard with working import/explore/run/export workflows.",
+    "Secure report-ingestion modules and backward-compatible report schemas.",
+    "Reliable local model API and adapter with run history, preflight and verified artifact packaging.",
+    "Expanded automated tests and actual test evidence.",
+    "README, .env.example, architecture/data/API documentation and release checklist.",
+    "A concise implementation/change report naming modified files, architecture decisions, tested commands/results, remaining limitations and recommended next steps."
+  ],
+  "working_protocol": [
+    "Begin by presenting the concrete plan and high-priority findings, then modify code. Do not wait for confirmation for ordinary safe scoped implementation.",
+    "For each phase, inspect before edit, implement the smallest coherent change, run focused tests, review git diff and report what passed/is blocked.",
+    "Keep the user updated with useful progress, especially if local Python or data prerequisites prevent verification.",
+    "Use existing tools and repository dependencies first. No fake functionality, TODO-only features, unimplemented button actions, unnecessary dependencies or unsupported claims.",
+    "At completion, provide actual setup commands and concise test summary. List remaining defects, tradeoffs, and assumptions; clearly differentiate verified results from planned targets."
+  ],
+  "final_response_format": {
+    "sections": [
+      "Summary of improvements",
+      "Architecture and key files",
+      "How to run locally",
+      "How to import Colab results",
+      "Tests and verification (pass/fail/skipped)",
+      "Security and scientific limitations",
+      "Remaining tasks and any approvals needed"
+    ],
+    "instruction": "End with exact run commands for Windows PowerShell, a clear report of changes, and no declaration of success for an untested workflow."
+  },
+  "start_instruction": "Start now with Phase 0 in the existing Moneta-Style-Weaver repository, preserve all user changes and original model behavior, then execute P0/P1 phases in order. Treat optional Phase 6 enhancements as proposals, not mandatory implementation. Improve the actual project end-to-end rather than just describing how it could be improved."
+}

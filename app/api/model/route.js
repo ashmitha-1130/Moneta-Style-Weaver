@@ -15,7 +15,9 @@ export async function GET(req){
  return Response.json(payload(),{headers:{'cache-control':'no-store'}})
 }
 export async function POST(req){
- const origin=req.headers.get('origin'); if(origin&&new URL(origin).host!==req.headers.get('host'))return Response.json({error:'Invalid origin.'},{status:403})
+ const origin=req.headers.get('origin')
+ if(origin!==null && (!URL.canParse(origin) || new URL(origin).host!==req.headers.get('host')))
+  return Response.json({error:'Invalid origin.'},{status:403})
  if(req.headers.get('x-style-weaver')!=='run')return Response.json({error:'Missing run intent.'},{status:403})
  if(state.status==='running')return Response.json({error:'A model run is already active.'},{status:409})
  state.status='running';state.logs='Starting unchanged Python pipeline…\n';state.error=null
@@ -24,7 +26,7 @@ export async function POST(req){
   const child=spawn(process.env.SW_PYTHON||'python',[path.join(root,'model','run_model.py'),state.job],{cwd:root,env:{...process.env,PYTHONUNBUFFERED:'1',MPLBACKEND:'Agg'},windowsHide:true})
   const append=data=>{state.logs=(state.logs+data.toString()).slice(-16000)}
   child.stdout.on('data',append);child.stderr.on('data',append)
-  child.on('error',e=>{state.status='failed';state.error=e.message})
+  child.on('error',e=>{state.error=e.code==='ENOENT'?'Python executable not found. Set SW_PYTHON to the installed Python executable.':e.message})
   child.on('close',async code=>{
    if(code===0){try{await stat(path.join(state.job,'Style_Weaver_Results.zip'));state.status='complete'}catch{state.status='failed';state.error='Model finished without creating output archive.'}}
    else{state.status='failed';state.error=state.error||('Python exited with code '+code+'. Read model log.')}
