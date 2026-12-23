@@ -1,1 +1,23 @@
-{"name":"style-weaver-dashboard","version":"1.0.0","private":true,"scripts":{"dev":"next dev --hostname 127.0.0.1","build":"next build","start":"next start --hostname 127.0.0.1","test":"node --experimental-default-type=module --test tests/model.test.mjs tests/results.test.mjs"},"dependencies":{"next":"15.5.31","react":"19.1.1","react-dom":"19.1.1","jszip":"3.10.1","lucide-react":"0.468.0"}}
+{
+  "name": "style-weaver-dashboard",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --hostname 127.0.0.1",
+    "build": "next build",
+    "start": "next start --hostname 127.0.0.1",
+    "test": "node --experimental-default-type=module --test tests/model.test.mjs tests/results.test.mjs"
+  },
+  "dependencies": {
+    "next": "15.5.31",
+    "react": "19.1.1",
+    "react-dom": "19.1.1",
+    "jszip": "3.10.1",
+    "lucide-react": "0.468.0"
+  },
+  "overrides": {
+    "next": {
+      "postcss": "8.5.35"
+    }
+  }
+}

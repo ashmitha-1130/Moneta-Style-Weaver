@@ -1,0 +1,405 @@
+/* Keep the original grid and responsive shell. */
+:root {
+  --paper: #f7f5ef;
+  --surface: #fffefa;
+  --ink: #242d29;
+  --muted: #555e58;
+  --line: #dcdad1;
+  --action: #214f45;
+  --rose: #994755;
+  --warning: #744119;
+  --gap: 16px;
+  --radius: 20px;
+  --shadow: 0 12px 36px #453c2810;
+  --display: Georgia, 'Times New Roman', serif;
+  --small: 0.8125rem;
+}
+body {
+  background: #e9e5dc;
+  overflow-wrap: anywhere;
+}
+.canvas {
+  padding-block: clamp(10px, 3vw, 42px);
+}
+.shell {
+  background: var(--paper);
+  box-shadow: var(--shadow);
+}
+.navbar,
+.card,
+.dialog,
+.navItems.open {
+  background: var(--surface);
+}
+.navbar,
+.card {
+  border: 1px solid var(--line);
+}
+h1,
+h2,
+.metricValue,
+.heroMetric,
+.smallMetric strong {
+  font-family: var(--display);
+  font-weight: 400;
+  letter-spacing: -0.035em;
+}
+h1 {
+  font-size: clamp(28px, 3.4vw, 46px);
+}
+.cardHead h2,
+h2 {
+  font-size: clamp(20px, 1.7vw, 24px);
+}
+.nav,
+.circle,
+.secondary,
+.pill,
+.paletteItem,
+.chart,
+th,
+.periodPicker select {
+  background: #f4f2ec;
+  border-color: var(--line);
+}
+.nav.active,
+.primary,
+.brandMark {
+  background: var(--action);
+  color: white;
+}
+.metricIcon.green,
+.metricIcon.pink,
+.metricIcon.blue {
+  outline: none;
+  box-shadow: none;
+  background: #e0ebe4;
+  color: var(--action);
+}
+.metricIcon.pink {
+  background: #f7e8e6;
+  color: var(--rose);
+}
+.metricIcon.blue {
+  background: #eae6f3;
+  color: #544278;
+}
+.metric {
+  min-height: 165px;
+}
+.metricValue {
+  margin-block: 10px;
+}
+.cardHead,
+.sectionHead,
+.filters,
+.context,
+.runStatus {
+  flex-wrap: wrap;
+}
+.context,
+.filters {
+  display: flex;
+  gap: 10px var(--gap);
+  align-items: center;
+  color: var(--muted);
+  font-size: var(--small);
+}
+.context {
+  padding-block: 12px;
+  border-block: 1px solid var(--line);
+  margin-bottom: var(--gap);
+}
+.context b {
+  color: var(--ink);
+}
+.synthetic,
+.warnings,
+.progress {
+  padding: 10px 14px;
+  background: #ffe8cd;
+  color: var(--warning);
+  border-radius: 10px;
+}
+.warnings,
+.progress {
+  margin: 0 0 var(--gap);
+}
+.progress {
+  background: #e1eee7;
+  color: var(--action);
+}
+.welcome {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--gap);
+}
+.loom,
+.drop {
+  min-height: clamp(340px, 35vw, 490px);
+  border-radius: var(--radius);
+  position: relative;
+  overflow: hidden;
+}
+.loom {
+  background: #193f39;
+  color: #f7eee1;
+  display: grid;
+  place-items: center;
+}
+.loom svg {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  color: #d2ae7c;
+  opacity: 0.45;
+}
+.loom span {
+  position: relative;
+  font: clamp(74px, 8vw, 120px) / 0.85 var(--display);
+  letter-spacing: -0.075em;
+  text-shadow: 0 3px 12px #193f39;
+}
+.loom em {
+  padding-left: 0.28em;
+}
+.drop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px dashed #8b9489;
+  color: var(--action);
+  gap: 14px;
+  padding: 24px;
+}
+.drop:hover {
+  background: #edf2e9;
+}
+.drop strong {
+  font: clamp(23px, 2.3vw, 34px) var(--display);
+  letter-spacing: -0.035em;
+}
+.drop small {
+  margin-top: 18px;
+  line-height: 1.7;
+}
+small,
+footer,
+.fileLine,
+.empty,
+.muted,
+.footnote,
+.legendLabel,
+.smallRow,
+.paletteMeta span,
+.metricBottom {
+  color: var(--muted);
+  font-size: var(--small);
+}
+.legendRows {
+  max-height: 160px;
+  overflow: auto;
+}
+.donut {
+  border-radius: 50%;
+  flex: none;
+}
+.donutLabel {
+  inset: 14px;
+  background: var(--surface);
+  border-radius: 50%;
+}
+.chart text {
+  font: 13px system-ui;
+  fill: #454d48;
+}
+.series0 {
+  color: var(--action);
+}
+.series1 {
+  color: var(--rose);
+}
+.chartControls i {
+  background: currentColor;
+}
+.chartControls,
+.chartControls label {
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.chart svg {
+  min-height: 0;
+}
+details {
+  font-size: var(--small);
+  line-height: 1.6;
+  min-width: 0;
+}
+summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--action);
+}
+details[open] summary {
+  margin-bottom: 10px;
+}
+details img {
+  max-width: 100%;
+}
+input,
+select,
+.filters label {
+  max-width: 100%;
+  min-width: 0;
+}
+.filters input,
+.filters select {
+  border: 1px solid #c1c4bb;
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink);
+  padding: 8px 10px;
+}
+.filters button,
+.pill,
+.chartControls select,
+.periodPicker select {
+  font-size: var(--small);
+}
+.clusters {
+  margin-top: var(--gap);
+}
+.photoStrip figure {
+  margin: 0;
+  width: calc((100% - 14px) / 3);
+  font-size: 12px;
+}
+.photoStrip figure img,
+.photoStrip figure .photoEmpty {
+  width: 100%;
+}
+.photoStrip figcaption {
+  margin: 6px 0;
+}
+.unmapped {
+  background: repeating-linear-gradient(45deg, #ece8df, #ece8df 5px, #fff 5px, #fff 10px);
+}
+.paletteFull .textButton {
+  margin-top: 12px;
+}
+.tag {
+  max-width: 100%;
+  white-space: normal;
+}
+th button {
+  color: inherit;
+  background: none;
+  padding: 0;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+td {
+  min-width: 96px;
+}
+td:last-child {
+  min-width: 180px;
+}
+.tableWrap {
+  max-width: 100%;
+}
+.dialog {
+  border: 0;
+  width: min(680px, 94vw);
+  color: var(--ink);
+  gap: 12px;
+}
+.dialog:not([open]) {
+  display: none;
+}
+.dialog::backdrop {
+  background: #14201dab;
+  backdrop-filter: blur(4px);
+}
+.dialog > * {
+  flex-shrink: 0;
+}
+.dialog .terminal {
+  min-height: 42px;
+}
+.ready {
+  background: var(--paper);
+  padding: 14px;
+  border-radius: 12px;
+}
+.history {
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 8px;
+}
+a {
+  color: var(--action);
+}
+:focus-visible,
+button:focus-visible,
+select:focus-visible {
+  outline: 3px solid #ad4d2b;
+  outline-offset: 2px;
+}
+@media (max-width: 850px) {
+  .performance article:last-child {
+    grid-column: 1/-1;
+  }
+  .welcome {
+    grid-template-columns: 1fr;
+  }
+  .loom {
+    min-height: 210px;
+  }
+  .drop {
+    min-height: 245px;
+  }
+  .context {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+@media (max-width: 600px) {
+  .dialog {
+    padding: 14px;
+  }
+  .dialog .actions button {
+    white-space: normal;
+  }
+  .fileLine button,
+  .sectionHead .textButton {
+    font-size: 12px;
+  }
+  .sectionHead {
+    gap: 8px;
+  }
+  .analyticCard {
+    min-height: auto;
+  }
+  .card {
+    padding: 15px;
+  }
+  .wideCard .chart text {
+    font-size: 17px;
+  }
+  footer {
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+    transform: none !important;
+  }
+}

@@ -4,3 +4,15 @@ runs/
 inputs/*.zip
 __pycache__/
 .env*
+!.env.example
+.venv/
+inputs/*
+!inputs/.gitkeep
+tests/*.zip
+tests/*.png
+tests/artifacts/
+*.pyc
+.pytest_cache/
+*.pkl
+*.npy
+*.safetensors

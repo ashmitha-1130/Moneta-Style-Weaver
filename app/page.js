@@ -1,100 +1,260 @@
 'use client'
-import {useState,useRef,useEffect} from 'react'
-import {readZip, photoRows} from './results.mjs'
-import {Archive,ArrowUpRight,BarChart3,Check,ChevronDown,Clock3,Download,FileCheck2,FolderUp,Layers3,Menu,Play,RefreshCw,Shirt,Sparkles,Upload, X,TrendingUp,Info,ChartNoAxesCombined,Palette,Database,Activity} from 'lucide-react'
+import { useState, useRef } from 'react'
+import { Archive, Download, FolderUp, Menu, Play, Sparkles, X, Info, FileUp } from 'lucide-react'
+import { useResults } from '../hooks/useResults'
+import { useRuns } from '../hooks/useRuns'
+import { overview } from '../lib/results/reports.mjs'
+import { Overview } from '../components/Overview'
+import { Palette } from '../components/Palette'
+import { Trends } from '../components/Trends'
+import { Audit } from '../components/Audit'
+import { RunDialog } from '../components/RunDialog'
 
-const accents=['#187af4','#ef428e','#1cb95e','#a979dc','#efaa4d','#39b4c5','#566478','#d96940','#879b38','#6885dc','#a84a66','#92a5b2']
-const number=v=>v!==null&&v!==undefined&&String(v).trim()!==''&&Number.isFinite(Number(v))?Number(v):null
-const fmt=(v,d=1)=>number(v)===null?'—':Number(v).toLocaleString(undefined,{maximumFractionDigits:d})
-const pct=v=>number(v)===null?'—':fmt(v)+'%'
-const hex=v=>/^#[0-9a-f]{6}$/i.test(v||'')?v:'#e3e6e5'
-const statusClass=v=>['PASS','ATTESTED','RISING','COMPLETED'].includes(String(v).toUpperCase())?'good':String(v).toUpperCase()==='FALLING'?'bad':String(v).toUpperCase()==='PARTIAL'?'partial':'neutral'
-function Tag({value}){return <span className={'tag '+statusClass(value)}>{value||'Unavailable'}</span>}
-function Metric({icon:Icon,color,label,value,note,onClick}){return <article className="card metric"><div className="metricTop"><span className={'metricIcon '+color}><Icon size={22}/></span><span className="metricLabel">{label}</span><button aria-label={'View '+label} className="circle" onClick={onClick}><ArrowUpRight size={19}/></button></div><div className="metricValue">{value}</div><div className="metricBottom"><span>{note}</span></div></article>}
-function Empty({message='Import your model results to see this analysis.'}){return <div className="empty"><Layers3 size={26}/><p>{message}</p></div>}
-function Table({rows,columns}){if(!rows?.length)return <Empty message="No report exported for this section."/>;let keys=columns||Object.keys(rows[0]);return <div className="tableWrap"><table><thead><tr>{keys.map(k=><th key={k}>{k.replaceAll('_',' ')||'Period'}</th>)}</tr></thead><tbody>{rows.map((r,i)=><tr key={i}>{keys.map(k=><td key={k}>{k==='status'?<Tag value={r[k]}/>:r[k]??'—'}</td>)}</tr>)}</tbody></table></div>}
-function Donut({rows}){const counts=[rows.filter(r=>['PASS','ATTESTED'].includes(String(r.status).toUpperCase())).length,rows.filter(r=>String(r.status).toUpperCase()==='PARTIAL').length,rows.filter(r=>!['PASS','ATTESTED','PARTIAL'].includes(String(r.status).toUpperCase())).length];let total=counts.reduce((a,b)=>a+b,0),offset=0; const cols=['#1dbb60','#f13c89','#2484f4'];return <><div className="donut"><svg viewBox="0 0 180 180" role="img" aria-label="Constraint status distribution"><circle cx="90" cy="90" r="72" fill="none" stroke="#edf0f0" strokeWidth="13"/>{counts.map((n,i)=>{let p=total?n/total*452.39:0;const shift=offset;offset+=p;return p>4?<circle key={i} cx="90" cy="90" r="72" fill="none" stroke={cols[i]} strokeWidth="13" strokeLinecap="round" strokeDasharray={Math.max(0,p-9)+' '+(452.39-Math.max(0,p-9))} strokeDashoffset={-shift} transform="rotate(-90 90 90)"/>:null})}</svg><div className="donutLabel"><strong>{total?counts[0]+'/'+total:'—'}</strong><span>addressed</span></div></div><div className="legendRows">{['Passed / attested','Partial','Review / other'].map((label,i)=><div key={label}><div className="legendLabel"><span><i style={{background:cols[i]}}/>{label}</span><b>{total?counts[i]+'/'+total:'—'}</b></div><div className="track"><span style={{background:cols[i],width:total?counts[i]/total*100+'%':'0%'}}/></div></div>)}</div></>}
-function TrendChart({rows,large=false}){const [selection,setSelection]=useState(0),[a,setA]=useState(''),[b,setB]=useState('');const keys=rows.length?Object.keys(rows[0]):[],period=keys.find(k=>k===''||/^(period|period_label|year|month|date|timestamp)$/i.test(k))??keys.find(k=>!/^\d+$/.test(k))??keys[0],cols=keys.filter(k=>k!==period).filter(k=>rows.some(r=>number(r[k])!==null));const k1=cols.includes(a)?a:cols[0],k2=cols.includes(b)?b:cols[1];const w=large?640:360,h=large?250:200,pad=32,top=18,bottom=h-32,idx=Math.min(selection,Math.max(0,rows.length-1));const x=i=>pad+(w-pad*2)*i/Math.max(rows.length-1,1),max=Math.max(10,...rows.flatMap(r=>[number(r[k1])||0,number(r[k2])||0])),ceiling=Math.min(100,Math.ceil(max/10)*10),y=v=>bottom-(bottom-top)*v/ceiling;const line=k=>{let pen=false;return rows.map((r,i)=>{const v=number(r[k]);if(v===null){pen=false;return ''}let s=(pen?'L':'M')+x(i)+','+y(v);pen=true;return s}).join(' ')}
- if(!rows.length||!cols.length)return <Empty message="Historical trend report not loaded."/>
- return <><div className="chartControls"><label><i style={{background:accents[0]}}/><select aria-label="First cluster" value={k1||''} onChange={e=>setA(e.target.value)}>{cols.map(k=><option key={k} value={k}>Cluster {k}</option>)}</select></label>{cols.length>1&&<label><i style={{background:accents[1]}}/><select aria-label="Second cluster" value={k2||''} onChange={e=>setB(e.target.value)}>{cols.map(k=><option key={k} value={k}>Cluster {k}</option>)}</select></label>}</div><div className="chart"><svg viewBox={'0 0 '+w+' '+h} role="img" aria-label="Historical style cluster share chart">{[0,.25,.5,.75,1].map(t=><g key={t}><line x1={pad} x2={w-pad} y1={y(t*ceiling)} y2={y(t*ceiling)} stroke="#e3e6e7" strokeDasharray="4 5"/><text x={pad-7} y={y(t*ceiling)+4} textAnchor="end" fontSize="12" fill="#7b8385">{fmt(t*ceiling,1)}%</text></g>)}<line x1={x(idx)} x2={x(idx)} y1={top} y2={bottom} stroke="#a5acaf"/>{[k1,k2].filter(Boolean).map((k,i)=><g key={i}><path d={line(k)} fill="none" stroke={accents[i]} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>{number(rows[idx]?.[k])!==null&&<circle cx={x(idx)} cy={y(number(rows[idx][k]))} r="5" fill={accents[i]} stroke="white" strokeWidth="2"/>}</g>)}{rows.map((r,i)=>{let show=rows.length<=7||i%Math.ceil(rows.length/6)===0||i===rows.length-1;return show?<text key={i} x={x(i)} y={h-8} textAnchor="middle" fill="#737b7d" fontSize="12">{r[period]}</text>:null})}</svg></div><label className="periodPicker">Period <select value={idx} onChange={e=>setSelection(Number(e.target.value))}>{rows.map((r,i)=><option key={i} value={i}>{r[period]}</option>)}</select></label><div className="trendNumbers">{[k1,k2].filter(Boolean).map((k,i)=><div key={i}><span>Cluster {k} share</span><strong style={{color:accents[i]}}>{pct(rows[idx]?.[k])}</strong></div>)}</div></>
+const titles = {
+  Overview: 'Trend intelligence overview',
+  Palettes: 'Predicted colour palettes',
+  Trends: 'Historical style trends',
+  'Model audit': 'Model & data audit',
 }
-function PalettePanel({rows,compact=false}){if(!rows.length)return <Empty message="Load a model prediction to view its colour palette."/>;return <div className={compact?'paletteMini':'paletteFull'}>{rows.map((r,i)=><div className="paletteItem" key={i}><div className="swatch" style={{background:hex(r.hex_code)}}/><div className="paletteMeta"><b>{r.colour}</b><span>{r.hex_code||'Unmapped'}</span></div><div className="smallRow"><span>Forecast share</span><b>{pct(r.predicted_colour_share_pct)}</b></div>{!compact&&<><div className="smallRow"><span>Selection stability</span><b>{pct(r.confidence_pct)}</b></div><div className="track"><span style={{width:(number(r.confidence_pct)??0)+'%',background:hex(r.hex_code)}}/></div><p><Tag value={r.trend_status}/></p><p className="explanation">{r.explanation||'No explanation exported.'}</p></>}</div>)}</div>}
-export default function Dashboard(){
- const [archive,setArchive]=useState(null),[tab,setTab]=useState('Overview'),[busy,setBusy]=useState(false),[error,setError]=useState(''),[menu,setMenu]=useState(false),[season,setSeason]=useState('all'),[trendMode,setTrendMode]=useState('historical'),[job,setJob]=useState({status:'idle',logs:''}),[showRun,setShowRun]=useState(false)
- const upload=useRef(),oldPhotos=useRef({}),poll=useRef(null),checking=useRef(false),mounted=useRef(true),[pending,setPending]=useState(false)
- const d=archive?.d||{},photos=archive?.photos||{},basePalette=d['predicted_palette.csv']||d['predicted_palette.json']||[],seasonal=d['seasonal_palettes.csv']||[],seasons=[...new Set(seasonal.map(x=>x.season).filter(Boolean))],selectedPalette=season==='all'?basePalette:seasonal.filter(x=>x.season===season),audit=d['constraint_audit.csv']||[],compute=(d['compute_report.csv']||[])[0]||{},evaluation=(d['evaluation_report.csv']||[])[0]||{},summary=d['cluster_summary.csv']||[],fore=d['cluster_forecast.csv']||[],matches=d['catalogue_matches.csv']||[],products=d['cleaned_styles.csv']||[]
- const histories=trendMode==='monthly'?(d['monthly_trends.csv']||[]):(d['historical_trends.csv']||[])
- const dataMode=compute.mode?.toLowerCase()||'unknown'
- const count=compute.analysis_count??compute.processed_images??(products.length||null),clusters=evaluation.selected_k??evaluation.optimal_clusters??(summary.length||null),runtime=compute.runtime_minutes??(d['final_benchmark_report.csv']||[])[0]?.['Runtime Minutes']
- const nav=['Overview','Palettes','Trends','Model audit']
- function go(x){setTab(x);setMenu(false)}
- async function load(file){if(!file)return;setBusy(true);setError('');try{let next=await readZip(file);if(!mounted.current){Object.values(next.photos).forEach(url=>URL.revokeObjectURL(url));return false}Object.values(oldPhotos.current).forEach(URL.revokeObjectURL);oldPhotos.current=next.photos;setArchive(next);setSeason('all');setTrendMode(next.d['monthly_trends.csv']?.length?'monthly':'historical');setTab('Overview');return true}catch(e){setError(e.message);return false}finally{setBusy(false);if(upload.current)upload.current.value=''}}
- async function importOutput(){
-  setBusy(true)
-  setError('')
-  try {
-   const response=await fetch('/api/model?download=1',{cache:'no-store'})
-   if(!response.ok)throw Error('Model output unavailable. Retry loading results.')
-   const file=new File([await response.blob()],'Style_Weaver_Results.zip',{type:'application/zip'})
-   if(mounted.current && await load(file))setJob(j=>({...j,loaded:true}))
-  }catch(e){setError(e.message)}finally{setBusy(false)}
- }
- async function refresh(autoLoad=true){
-  if(checking.current)return
-  checking.current=true
-  clearTimeout(poll.current)
-  try{
-   const response=await fetch('/api/model',{cache:'no-store'})
-   if(!response.ok)throw Error('Model server unavailable')
-   const current=await response.json()
-   if(!mounted.current)return
-   setJob(current)
-   if(current.status==='running')poll.current=setTimeout(refresh,1600)
-   if(current.status==='complete' && autoLoad)await importOutput()
-  }catch(e){
-   setError(e.message)
-   setJob({status:'unknown',logs:''})
-  }finally{checking.current=false;setPending(false)}
- }
- async function run(){
-  setError('')
-  setPending(true)
-  try{
-   const response=await fetch('/api/model',{method:'POST',headers:{'x-style-weaver':'run'}})
-   const current=await response.json()
-   if(!response.ok && response.status!==409)throw Error(current.error||'Unable to start')
-   if(mounted.current)await refresh()
-  }catch(e){setError(e.message);setPending(false)}
- }
- useEffect(()=>{
-  mounted.current=true
-  return ()=>{
-   mounted.current=false
-   clearTimeout(poll.current)
-   Object.values(oldPhotos.current).forEach(url=>URL.revokeObjectURL(url))
+const nav = Object.keys(titles)
+
+function Welcome({ choose }) {
+  return (
+    <section className="welcome">
+      <div className="loom" aria-hidden="true">
+        <svg viewBox="0 0 460 370" preserveAspectRatio="xMidYMid slice">
+          {Array.from({ length: 48 }, (_, i) => (
+            <path
+              key={i}
+              d={
+                'M -40 ' +
+                (55 + i * 7) +
+                ' C 175 ' +
+                (-160 + i * 11) +
+                ' 260 ' +
+                (595 - i * 10) +
+                ' 510 ' +
+                (110 + i * 6)
+              }
+              stroke="currentColor"
+              fill="none"
+            />
+          ))}
+        </svg>
+        <span>
+          Style
+          <br />
+          <em>Weaver</em>
+        </span>
+      </div>
+      <button className="drop" onClick={choose}>
+        <FileUp size={34} strokeWidth={1.35} />
+        <strong>Drop your results ZIP here</strong>
+        <span>or browse files on this device</span>
+        <small>
+          One model run · up to 128 MiB
+          <br />
+          Your archive stays in this browser.
+        </small>
+      </button>
+    </section>
+  )
+}
+export default function Dashboard() {
+  const [tab, setTab] = useState('Overview'),
+    [menu, setMenu] = useState(false),
+    [showRun, setShowRun] = useState(false)
+  const upload = useRef()
+  const results = useResults(() => go('Overview')),
+    runs = useRuns(results)
+  const { archive, progress, error, setError, load } = results
+  const d = archive?.d || {},
+    info = overview(d),
+    m = info.manifest
+  const base = d['predicted_palette.csv'] || d['predicted_palette.json'] || []
+  const choose = () => upload.current.click()
+  function go(x) {
+    setTab(x)
+    setMenu(false)
   }
- },[])
- const locked=busy||pending||job.status==='running'
- function download(){if(!archive)return;const url=URL.createObjectURL(archive.zip),a=document.createElement('a');a.href=url;a.download=archive.zip.name||'Style_Weaver_Results.zip';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
- function photosFor(c){return photoRows(matches,products,c)}
- return <main className="canvas"><div className="shell">
- <header className="navbar"><div className="brand"><span className="brandMark"><Sparkles size={23} strokeWidth={2.4}/></span><span>Style<span className="brandWeight">Weaver</span></span></div><nav className={menu?'navItems open':'navItems'} aria-label="Main navigation">{nav.map(x=><button key={x} className={tab===x?'nav active':'nav'} onClick={()=>go(x)}>{x}</button>)}</nav><div className="utilities"><span className={'sourceDot '+(archive?'loaded':'')}/><span className="sourceText">{archive?'Results loaded':'Awaiting results'}</span><button className="circle mobileMenu" aria-label="Menu" onClick={()=>setMenu(!menu)}><Menu size={19}/></button><button className="circle" aria-label="Open model audit" onClick={()=>go('Model audit')}><Info size={19}/></button></div></header>
- <section className="pageHeader"><div><h1>{tab==='Overview'?'Trend intelligence overview':tab==='Palettes'?'Predicted colour palettes':tab==='Trends'?'Historical style trends':'Model & data audit'}</h1><p>{archive?(dataMode==='hybrid'?'Genuine dated social-post forecast + catalogue references':dataMode==='catalogue'?'Catalogue-based historical forecast · real social timestamps not supplied':'Imported model results · verify source report'):'Connect your Colab output to explore the analysis.'}</p></div><div className="actions"><input ref={upload} type="file" accept=".zip,application/zip" onChange={e=>load(e.target.files?.[0])} hidden/><button className="secondary" onClick={()=>upload.current.click()} disabled={locked}><FolderUp size={17}/>{busy?'Loading…':'Load results'}</button><button className="primary" disabled={busy} onClick={()=>{setShowRun(true);if(!locked){setPending(true);refresh(false)}}}><Play size={16}/> Run model</button></div></section>
- {error&&!showRun&&<div role="alert" className="alert"><Info size={18}/>{error}<button onClick={()=>setError('')} className="dismiss" aria-label="Dismiss error"><X size={16}/></button></div>}
- {archive&&<div className="fileLine"><Archive size={16}/><span>{archive.zip.name}</span><button onClick={download} className="textButton"><Download size={15}/> Export results</button></div>}
- {tab==='Overview'&&<>
- <div className="grid metrics"><Metric icon={Shirt} color="green" label="Images analysed" value={fmt(count,0)} note="Validated model input" onClick={()=>go('Model audit')}/><Metric icon={Layers3} color="blue" label="Style clusters" value={fmt(clusters,0)} note="K-Means · silhouette selection" onClick={()=>go('Trends')}/><Metric icon={Clock3} color="pink" label="Pipeline runtime" value={number(runtime)===null?'—':fmt(runtime,2)+' min'} note={compute.cached_catalogue==='True'||compute.cached_catalogue===true?'Catalogue cache used':'Measured model execution'} onClick={()=>go('Model audit')}/></div>
- <div className="grid analytics">
- <article className="card analyticCard"><div className="cardHead"><h2>Forecast palette</h2><button className="pill" onClick={()=>go('Palettes')}>View all <ArrowUpRight size={14}/></button></div><div className="heroMetric">{basePalette.length||'—'}<small> colours</small></div><p className="muted">Predicted colour families</p><PalettePanel rows={basePalette.slice(0,6)} compact/></article>
- <article className="card analyticCard"><div className="cardHead"><h2>Constraint status</h2><button className="pill" onClick={()=>go('Model audit')}>Audit <ArrowUpRight size={14}/></button></div><Donut rows={audit}/></article>
- <article className="card analyticCard"><div className="cardHead"><h2>Style momentum</h2><select aria-label="Trend granularity" className="pill" value={trendMode} onChange={e=>setTrendMode(e.target.value)}><option value="historical">Historical</option>{d['monthly_trends.csv']?.length>0&&<option value="monthly">Monthly</option>}</select></div><TrendChart rows={histories}/></article>
- </div>
- <div className="sectionHead"><h2>Model performance</h2><button className="textButton" onClick={()=>go('Model audit')}>Inspect evaluation <ArrowUpRight size={15}/></button></div><div className="grid performance">{[['Palette match',pct(evaluation.palette_accuracy),'Historical holdout'],['Baseline match',pct(evaluation.baseline_accuracy),'Previous-period comparison'],['Silhouette score',fmt(evaluation.silhouette_score,4),'Cluster cohesion and separation']].map(([a,b,c])=><article className="card smallMetric" key={a}><span>{a}</span><strong>{b}</strong><small>{c}</small></article>)}</div>
- </>}
- {tab==='Palettes'&&<><article className="card wideCard"><div className="cardHead"><h2>Model predictions</h2><label className="selectLabel">Season <select className="pill" value={season} onChange={e=>setSeason(e.target.value)}><option value="all">Overall forecast</option>{seasons.map(s=><option key={s}>{s}</option>)}</select></label></div><PalettePanel rows={selectedPalette}/><p className="footnote">Selection stability is conditional bootstrap frequency, not a calibrated probability of future trends.</p></article><div className="sectionHead"><h2>Style recommendations</h2></div>{!summary.length?<Empty message="No cluster summary imported."/>:<div className="grid clusters">{summary.map(c=>{let f=fore.find(r=>String(r.cluster)===String(c.cluster))||{};return <article className="card clusterCard" key={c.cluster}><div className="cardHead"><h3>{c.dominant_colour} · {c.dominant_style}</h3><Tag value={f.status}/></div><div className="photoStrip">{photosFor(c.cluster).map((p,i)=>photos[p.image_path]?<img key={i} src={photos[p.image_path]} alt={p.product_name||'Model cluster example'}/>:<div className="photoEmpty" key={i}><Shirt size={25}/></div>)}</div><p className="muted">Cluster {c.cluster} · {c.product_count} products</p><p>Forecast share <b>{pct(f.predicted_share)}</b></p></article>})}</div>}</>}
- {tab==='Trends'&&<><article className="card wideCard"><div className="cardHead"><h2>Cluster share over time</h2><select className="pill" aria-label="Trend granularity" value={trendMode} onChange={e=>setTrendMode(e.target.value)}><option value="historical">Historical</option>{d['monthly_trends.csv']?.length>0&&<option value="monthly">Monthly</option>}</select></div><TrendChart rows={histories} large/></article><article className="card wideCard"><h2>Cluster forecasts</h2><Table rows={fore}/></article>{d['seasonal_forecasts.csv']?.length>0&&<article className="card wideCard"><h2>Seasonal forecasts</h2><Table rows={d['seasonal_forecasts.csv']}/></article>}</>}
- {tab==='Model audit'&&<><article className="card wideCard"><div className="cardHead"><h2>Constraint verification</h2><span className="muted">Imported evidence</span></div><Table rows={audit}/></article>{[['Evaluation summary','evaluation_report.csv'],['Historical backtests','backtest_folds.csv'],['Clustering selection','cluster_selection.csv'],['Execution report','pipeline_execution_report.csv'],['Compute report','compute_report.csv'],['Data quality','data_quality_report.csv'],['Fresh benchmark','final_benchmark_report.csv']].map(([a,k])=><article className="card wideCard" key={k}><h2>{a}</h2><Table rows={d[k]}/></article>)}<article className="card wideCard"><h2>Sources and limitations</h2><pre className="sources">{d['data_sources.txt']||'No source documentation imported.'}</pre></article></>}
- <footer><span><Sparkles size={14}/> Style Weaver · CLIP / PCA / K-Means</span><span>Historical model outputs · no fabricated predictions</span></footer></div>
- {showRun&&<div className="overlay" onClick={()=>setShowRun(false)}><section className="dialog" role="dialog" aria-modal="true" aria-labelledby="runTitle" onClick={e=>e.stopPropagation()}><div className="cardHead"><h2 id="runTitle">Generate model output</h2><button className="circle" onClick={()=>setShowRun(false)} aria-label="Close model dialog"><X size={20}/></button></div><p>Runs the unchanged Python pipeline on the machine hosting this Next.js app. Place your original archive in <code>inputs/Style_Weaver_Final.zip</code>; otherwise the model attempts its existing Kaggle download.</p><p>For your already-completed Colab analysis, use Load results instead. No retraining is needed.</p>{error&&<div role="alert" className="alert">{error}</div>}<div className="runStatus"><Tag value={job.status}/><span>{job.status==='running'?'Processing source data and forecasting…':job.status==='complete'?(job.loaded?'Output loaded into dashboard.':busy?'Loading results…':'Output ready to load.'):job.error||'Ready when Python dependencies and inputs are available.'}</span></div>{job.logs&&<pre className="terminal" aria-live="polite">{job.logs}</pre>}<div className="actions">{job.status==='complete'&&!job.loaded&&<button className="secondary" disabled={locked} onClick={importOutput}>Load latest output</button>}<button className="secondary" disabled={locked} onClick={()=>{setShowRun(false);upload.current.click()}}><Upload size={17}/> Load Colab results</button><button className="primary" disabled={locked} onClick={run}><Play size={17}/>{job.status==='running'?'Running…':'Start Python pipeline'}</button></div></section></div>}
- </main>
+  function download() {
+    if (!archive) return
+    const url = URL.createObjectURL(archive.zip),
+      a = document.createElement('a')
+    a.href = url
+    a.download = archive.zip.name || 'Style_Weaver_Results.zip'
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 60000)
+  }
+
+  const source =
+    info.mode === 'hybrid'
+      ? 'Reported hybrid · dated posts and catalogue references'
+      : info.mode === 'catalogue'
+        ? 'Historical catalogue proxy · no social timestamps'
+        : 'Source unconfirmed · inspect the audit'
+  return (
+    <main
+      className="canvas"
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={(e) => {
+        e.preventDefault()
+        if (!showRun) load(e.dataTransfer.files[0])
+      }}
+    >
+      <div className="shell">
+        <header className="navbar">
+          <div className="brand">
+            <span className="brandMark">
+              <Sparkles size={23} strokeWidth={2.4} />
+            </span>
+            <span>
+              Style<span className="brandWeight">Weaver</span>
+            </span>
+          </div>
+          <nav className={menu ? 'navItems open' : 'navItems'} aria-label="Main navigation">
+            {nav.map((x) => (
+              <button
+                key={x}
+                aria-current={tab === x ? 'page' : undefined}
+                className={tab === x ? 'nav active' : 'nav'}
+                onClick={() => go(x)}
+              >
+                {x}
+              </button>
+            ))}
+          </nav>
+          <div className="utilities">
+            <span className={'sourceDot ' + (archive ? 'loaded' : '')} />
+            <span className="sourceText">{archive ? 'Results loaded' : 'Awaiting results'}</span>
+            <button
+              className="circle mobileMenu"
+              aria-label="Menu"
+              aria-expanded={menu}
+              onClick={() => setMenu(!menu)}
+            >
+              <Menu size={19} />
+            </button>
+            <button className="circle" aria-label="Open model audit" onClick={() => go('Model audit')}>
+              <Info size={19} />
+            </button>
+          </div>
+        </header>
+
+        <section className="pageHeader">
+          <div>
+            <h1>{titles[tab]}</h1>
+            <p>{archive ? source : 'Explore a Colab export or run the model locally.'}</p>
+          </div>
+          <div className="actions">
+            <input
+              ref={upload}
+              aria-label="Results ZIP"
+              type="file"
+              accept=".zip,application/zip"
+              onChange={(e) => {
+                load(e.target.files?.[0])
+                e.target.value = ''
+              }}
+              hidden
+            />
+            <button className="secondary" onClick={choose}>
+              <FolderUp size={17} />
+              Load results
+            </button>
+            <button
+              className="primary"
+              onClick={() => {
+                setShowRun(true)
+                runs.refresh()
+              }}
+            >
+              <Play size={16} /> Run model
+            </button>
+          </div>
+        </section>
+        {!showRun && progress && (
+          <div className="progress" role="status">
+            {progress}
+          </div>
+        )}
+        {!showRun && runs.running && (
+          <p role="status">Local pipeline running · {runs.job.stage || 'Starting'}</p>
+        )}
+        {error && !showRun && (
+          <div role="alert" className="alert">
+            <Info size={18} />
+            {error}
+            <button onClick={() => setError('')} className="dismiss" aria-label="Dismiss error">
+              <X size={16} />
+            </button>
+          </div>
+        )}
+        {archive && (
+          <div className="fileLine">
+            <Archive size={16} />
+            <span>{archive.zip.name}</span>
+            <button onClick={download} className="textButton">
+              <Download size={15} /> Export results
+            </button>
+          </div>
+        )}
+
+        {archive && (
+          <>
+            <section className="context">
+              {m.synthetic_test_data && <strong className="synthetic">SYNTHETIC TEST DATA</strong>}
+              <span>
+                Run <b>{archive.runId || m.run_id || 'Imported ZIP'}</b>
+              </span>
+              <span>
+                Data through <b>{info.cutoff ?? 'Unavailable'}</b>
+              </span>
+              <span>
+                Forecast target{' '}
+                <b>
+                  {m.forecast_target ?? 'Unavailable'} {m.forecast_frequency}
+                </b>
+              </span>
+              <span>{Object.keys(d).length} files read</span>
+            </section>
+            {!!archive.warnings.length && (
+              <details className="warnings">
+                <summary>{archive.warnings.length} import {archive.warnings.length===1?'warning':'warnings'}</summary>
+                <ul>
+                  {archive.warnings.map((w) => (
+                    <li key={w}>{w}</li>
+                  ))}
+                </ul>
+              </details>
+            )}
+          </>
+        )}
+        <div key={archive?.id} aria-busy={!!progress}>
+          {!archive ? (
+            <Welcome choose={choose} />
+          ) : tab === 'Overview' ? (
+            <Overview d={d} base={base} info={info} go={go} />
+          ) : tab === 'Palettes' ? (
+            <Palette d={d} base={base} photos={archive.photos} />
+          ) : tab === 'Trends' ? (
+            <Trends d={d} />
+          ) : (
+            <Audit d={d} photos={archive.photos} />
+          )}
+        </div>
+        <footer>
+          <span>
+            <Sparkles size={14} /> Style Weaver · CLIP / PCA / K-Means
+          </span>
+          <span>Historical estimates · verify the cutoff before use</span>
+        </footer>
+      </div>
+      {showRun && (
+        <RunDialog runs={runs} results={results} close={() => setShowRun(false)} choose={choose} />
+      )}
+    </main>
+  )
 }
